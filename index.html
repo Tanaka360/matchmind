@@ -32,7 +32,7 @@ body::after{content:'';position:fixed;inset:0;
   background:repeating-linear-gradient(0deg,rgba(0,0,0,.02) 0,rgba(0,0,0,.02) 1px,transparent 1px,transparent 3px);
   pointer-events:none;z-index:9998}
 
-.app{position:relative;z-index:1;max-width:940px;margin:0 auto;padding:0 14px 120px}
+.app{position:relative;z-index:1;max-width:940px;margin:0 auto;padding:0 14px 140px}
 
 /* ── HEADER ─────────────────────────────────────────────── */
 .hdr{display:flex;align-items:center;justify-content:space-between;padding:22px 0 20px;border-bottom:1px solid var(--bo2);margin-bottom:22px}
@@ -99,7 +99,7 @@ body::after{content:'';position:fixed;inset:0;
 .fc-team.away{flex-direction:row-reverse;text-align:right}
 .fc-logo{width:22px;height:22px;object-fit:contain;flex-shrink:0}
 .fc-logo-ph{width:22px;height:22px;border-radius:50%;background:var(--s2);border:1px solid var(--bo);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px}
-.fc-team-name{font-family:var(--fh);font-size:16px;letter-spacing:.3px;color:var(--t1)}
+.fc-team-name{font-family:var(--fh);font-size:16px;letter-spacing:.3px;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px}
 .fc-vs{font-family:var(--fm);font-size:9px;color:var(--t3);flex-shrink:0;letter-spacing:.5px}
 .fc-score-live{font-family:var(--fh);font-size:18px;color:var(--r);flex-shrink:0;letter-spacing:-1px}
 
@@ -119,7 +119,7 @@ body::after{content:'';position:fixed;inset:0;
 /* ── DETAIL PANEL (slide in) ─────────────────────────────── */
 .detail-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);z-index:100}
 .detail-overlay.show{display:block}
-.detail-panel{position:fixed;top:0;right:0;bottom:0;width:100%;max-width:580px;background:var(--s1);border-left:1px solid var(--bo2);overflow-y:auto;z-index:101;transform:translateX(100%);transition:transform .3s cubic-bezier(.22,1,.36,1)}
+.detail-panel{position:fixed;top:0;right:0;bottom:0;width:100%;max-width:580px;background:var(--s1);border-left:1px solid var(--bo2);overflow-y:auto;z-index:101;transform:translateX(100%);transition:transform .3s cubic-bezier(.22,1,.36,1);-webkit-overflow-scrolling:touch}
 .detail-panel.show{transform:translateX(0)}
 .detail-inner{padding:24px 20px 80px}
 
@@ -136,7 +136,7 @@ body::after{content:'';position:fixed;inset:0;
 .dp-team{flex:1;text-align:center}
 .dp-logo{width:44px;height:44px;object-fit:contain;margin:0 auto 6px;display:block}
 .dp-logo-ph{width:44px;height:44px;border-radius:50%;background:var(--s3);border:1px solid var(--bo);margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:18px}
-.dp-nm{font-family:var(--fh);font-size:19px;letter-spacing:.3px;color:var(--t1);line-height:1.1}
+.dp-nm{font-family:var(--fh);font-size:19px;letter-spacing:.3px;color:var(--t1);line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dp-form{display:flex;justify-content:center;gap:3px;margin-top:6px}
 .ff{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:10px}
 .ff-w{background:rgba(0,255,135,.15);color:var(--g);border:1px solid rgba(0,255,135,.25)}
@@ -197,7 +197,7 @@ body::after{content:'';position:fixed;inset:0;
 .lineup-update-btn:hover{border-color:var(--g);color:var(--g);background:var(--ga)}
 
 /* ── SETUP MODAL ─────────────────────────────────────────── */
-.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(6px);z-index:200;align-items:center;justify-content:center;padding:20px}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(6px);z-index:300;align-items:center;justify-content:center;padding:16px}
 .modal-bg.show{display:flex}
 .modal{background:var(--s1);border:1px solid var(--bo2);border-radius:16px;padding:28px;width:100%;max-width:500px;max-height:90vh;overflow-y:auto}
 .modal-title{font-family:var(--fh);font-size:28px;color:var(--g);letter-spacing:1px;margin-bottom:6px}
@@ -240,8 +240,7 @@ body::after{content:'';position:fixed;inset:0;
 .nokey-banner{background:rgba(255,214,0,.06);border:1px solid rgba(255,214,0,.2);border-radius:10px;padding:14px 16px;font-family:var(--fm);font-size:11px;color:var(--a);letter-spacing:.3px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .nokey-btn{background:var(--a);color:#000;border:none;border-radius:6px;font-family:var(--fh);font-size:14px;padding:6px 14px;cursor:pointer;white-space:nowrap}
 
-@media(max-width:540px){
-  .dp-stats{grid-template-columns:repeat(2,1fr)}
+
   .dp-mkt-grid{grid-template-columns:1fr 1fr}
   .detail-panel{max-width:100%}
   .dp-pred-score{font-size:40px}
@@ -255,12 +254,235 @@ body::after{content:'';position:fixed;inset:0;
 .lu-ok{background:rgba(0,255,135,.08);border:1px solid rgba(0,255,135,.2);color:var(--g)}
 .lu-warn{background:rgba(255,214,0,.06);border:1px solid rgba(255,214,0,.15);color:var(--a)}
 .lu-err{background:rgba(255,61,87,.06);border:1px solid rgba(255,61,87,.15);color:var(--r)}
+
+/* ═══════════════════════════════════════════════════
+   RESPONSIVE OVERHAUL — Mobile-first fixes
+═══════════════════════════════════════════════════ */
+
+/* ── Base mobile fixes (applied always, overridden on wider screens) ── */
+* { -webkit-tap-highlight-color: transparent; }
+input, textarea, select, button { font-size: 16px !important; } /* prevents iOS zoom on focus */
+
+/* ── Header ── */
+@media (max-width: 480px) {
+  .hdr { padding: 14px 0 14px; margin-bottom: 14px; }
+  .logo { font-size: 24px; }
+  .live-pill { display: none; }
+  .settings-btn { font-size: 10px; padding: 6px 10px; }
+  .hdr-right { gap: 7px; }
+}
+
+/* ── Tabs ── */
+@media (max-width: 480px) {
+  .tabs { margin-bottom: 14px; }
+  .tab { font-size: 14px; padding: 8px 4px; }
+}
+
+/* ── Date strip ── */
+@media (max-width: 480px) {
+  .date-nav { gap: 5px; margin-bottom: 10px; }
+  .date-arrow { width: 32px; height: 32px; font-size: 16px; }
+  .date-chip { padding: 5px 10px; }
+  .dc-day { font-size: 12px; }
+  .dc-date { font-size: 8px; }
+}
+
+/* ── League filter bar ── */
+@media (max-width: 480px) {
+  .league-bar { gap: 5px; margin-bottom: 12px; }
+  .league-pill { font-size: 9px; padding: 4px 10px; }
+}
+
+/* ── League group header ── */
+@media (max-width: 480px) {
+  .league-name-txt { font-size: 9px; }
+  .league-count { font-size: 8px; }
+}
+
+/* ── Fixture cards — core layout ── */
+@media (max-width: 480px) {
+  .fixture-card { padding: 11px 12px; border-radius: 10px; margin-bottom: 6px; }
+  .fc-top { gap: 7px; }
+  .fc-time { font-size: 9px; min-width: 32px; }
+  .fc-logo, .fc-logo-ph { width: 18px; height: 18px; font-size: 8px; }
+  .fc-team-name { font-size: 13px; letter-spacing: 0; }
+  .fc-teams { gap: 6px; }
+  .fc-team { gap: 5px; }
+  .fc-score-live { font-size: 15px; }
+  .fc-bottom { gap: 5px; flex-wrap: wrap; margin-top: 7px; padding-top: 7px; }
+  .pred-badge { font-size: 13px; padding: 2px 8px; }
+  .pred-mini { gap: 4px; }
+  .pred-tag { font-size: 8px; padding: 2px 6px; }
+  .conf-mini { font-size: 8px; }
+  .analyse-btn { font-size: 11px; padding: 4px 10px; }
+}
+
+/* ── Detail panel — full width on mobile ── */
+@media (max-width: 600px) {
+  .detail-panel { max-width: 100%; border-left: none; border-top: 1px solid var(--bo2); }
+  .detail-inner { padding: 16px 14px 80px; }
+  .dp-close { padding: 12px 14px; margin: -16px -14px 16px; }
+  .dp-title { font-size: 15px; }
+  .dp-close-btn { font-size: 10px; padding: 6px 10px; }
+}
+
+/* ── Detail hero ── */
+@media (max-width: 480px) {
+  .dp-hero { padding: 16px 12px; border-radius: 12px; margin-bottom: 10px; }
+  .dp-comp { font-size: 8px; margin-bottom: 12px; }
+  .dp-teams { gap: 6px; }
+  .dp-logo { width: 32px; height: 32px; }
+  .dp-logo-ph { width: 32px; height: 32px; font-size: 14px; }
+  .dp-nm { font-size: 14px; }
+  .dp-form { gap: 2px; margin-top: 4px; }
+  .ff { width: 14px; height: 14px; font-size: 8px; }
+  .dp-score-wrap { min-width: 80px; }
+  .dp-pred-score { font-size: 38px; }
+  .dp-conf-txt { font-size: 8px; }
+  .dp-conf-bar { margin: 5px 8px 0; }
+}
+
+/* ── Win probability bar ── */
+@media (max-width: 480px) {
+  .dp-prob-bar { height: 28px; }
+  .pb { font-size: 12px; }
+  .prob-card { padding: 12px; }
+  .prob-labels { font-size: 9px; }
+  .prob-bar { height: 28px; }
+}
+
+/* ── Stats grid — 2 cols on mobile ── */
+@media (max-width: 480px) {
+  .dp-stats { grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .dp-stat { padding: 10px 8px; border-radius: 8px; }
+  .dp-stat-val { font-size: 20px; }
+  .dp-stat-lbl { font-size: 8px; }
+}
+
+/* ── Market grid — 2 cols on mobile ── */
+@media (max-width: 480px) {
+  .dp-mkt-grid { grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .dp-mkt { padding: 10px 10px; border-radius: 8px; }
+  .dp-mkt-nm { font-size: 8px; }
+  .dp-mkt-val { font-size: 15px; }
+  .dp-mkt-tag { font-size: 9px; padding: 2px 7px; }
+}
+
+/* ── H2H rows ── */
+@media (max-width: 480px) {
+  .dp-h2h-row { padding: 7px 10px; border-radius: 6px; flex-wrap: wrap; gap: 4px; }
+  .dp-h2h-date { font-size: 8px; min-width: 58px; }
+  .dp-h2h-teams { font-size: 11px; width: 100%; }
+  .dp-h2h-score { font-size: 14px; }
+}
+
+/* ── Injury rows ── */
+@media (max-width: 480px) {
+  .dp-inj-row { padding: 7px 10px; border-radius: 6px; }
+  .dp-inj-team { font-size: 7px; }
+  .dp-inj-name { font-size: 11px; }
+  .dp-inj-type { font-size: 8px; }
+}
+
+/* ── Analysis ── */
+@media (max-width: 480px) {
+  .dp-analysis { padding: 12px 12px; border-radius: 9px; }
+  .dp-analysis-txt { font-size: 12px; line-height: 1.65; }
+  .dp-sec-hdr { font-size: 8px; letter-spacing: 1.5px; }
+}
+
+/* ── Bet rows ── */
+@media (max-width: 480px) {
+  .dp-bet { padding: 10px 12px; border-radius: 8px; gap: 8px; }
+  .dp-bet-num { font-size: 17px; min-width: 20px; }
+  .dp-bet-title { font-size: 14px; }
+  .dp-bet-reason { font-size: 11px; }
+  .dp-bet-conf { font-size: 8px; padding: 3px 7px; }
+}
+
+/* ── Lineup buttons at bottom of detail ── */
+@media (max-width: 480px) {
+  .lineup-update-btn { font-size: 10px; padding: 11px 6px; border-radius: 8px; }
+  .lineup-update-btn span:nth-child(2) { font-size: 10px; }
+  .lineup-update-btn span:nth-child(3) { display: none; } /* hide subtitle on tiny screens */
+}
+
+/* ── Pipeline steps ── */
+@media (max-width: 480px) {
+  .dp-pipe-step { font-size: 10px; padding: 6px 0; gap: 8px; }
+  .dp-pipe-hdr { font-size: 8px; }
+  .dp-pipe-step.active, .dp-pipe-step.done, .dp-pipe-step.error { font-size: 10px; }
+}
+
+/* ── Section headers ── */
+@media (max-width: 480px) {
+  .section-hdr { font-size: 8px; letter-spacing: 1.5px; margin-bottom: 7px; }
+}
+
+/* ── Setup / Lineup modals ── */
+@media (max-width: 480px) {
+  .modal { padding: 20px 16px; border-radius: 12px; }
+  .modal-title { font-size: 22px; margin-bottom: 4px; }
+  .modal-desc { font-size: 12px; margin-bottom: 12px; }
+  .modal input, .modal textarea { font-size: 13px !important; padding: 10px 12px; margin-bottom: 10px; }
+  .modal-save { font-size: 17px; padding: 12px; }
+  .modal-close-link { font-size: 10px; }
+  .lu-tab { font-size: 12px; }
+  /* Lineup preview grid — stack on very small screens */
+}
+@media (max-width: 380px) {
+  /* Stack the two lineup preview columns */
+  #lu-fetched-preview > div,
+  #lu-ocr-preview > div { grid-template-columns: 1fr !important; }
+}
+
+/* ── Install banner ── */
+@media (max-width: 480px) {
+  #install-banner { padding: 12px 14px; gap: 10px; border-radius: 12px; bottom: 14px; }
+  #install-banner > div > div:first-child { font-size: 15px; }
+  #install-banner > div > div:last-child { font-size: 9px; }
+  #install-banner button:first-of-type { font-size: 13px; padding: 8px 14px; }
+}
+
+/* ── No-key banner ── */
+@media (max-width: 480px) {
+  .nokey-banner { font-size: 10px; padding: 11px 12px; gap: 8px; border-radius: 8px; }
+  .nokey-btn { font-size: 12px; padding: 5px 12px; }
+}
+
+/* ── Live data grid in detail — stack on mobile ── */
+@media (max-width: 480px) {
+  .live-data-grid { grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px; }
+  .live-card { padding: 12px; border-radius: 9px; }
+  .lc-title { font-size: 8px; }
+  .lc-row { font-size: 12px; }
+  .lc-val { font-size: 11px; }
+}
+
+/* ── App container padding ── */
+@media (max-width: 480px) {
+  .app { padding: 0 10px 120px; }
+}
+
+/* ── Smooth scrolling & overflow on detail panel ── */
+.detail-panel { -webkit-overflow-scrolling: touch; }
+.date-strip { -webkit-overflow-scrolling: touch; }
+.league-bar { -webkit-overflow-scrolling: touch; }
+
+/* ── Fix touch targets — minimum 44px for interactive elements ── */
+@media (max-width: 480px) {
+  .date-arrow { min-height: 40px; min-width: 40px; }
+  .tab { min-height: 38px; }
+  .analyse-btn { min-height: 34px; }
+  .chip { min-height: 34px; display: flex; align-items: center; }
+}
+
 </style>
 </head>
 <body>
 
 <!-- PWA Install Banner -->
-<div id="install-banner" style="display:none;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9000;background:#0D1519;border:1px solid rgba(0,255,135,0.4);border-radius:14px;padding:14px 20px;align-items:center;gap:14px;box-shadow:0 8px 32px rgba(0,0,0,0.6);max-width:340px;width:calc(100% - 40px)">
+<div id="install-banner" style="display:none;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9000;left:50%;transform:translateX(-50%);background:#0D1519;border:1px solid rgba(0,255,135,0.4);border-radius:14px;padding:14px 20px;align-items:center;gap:14px;box-shadow:0 8px 32px rgba(0,0,0,0.6);max-width:340px;width:calc(100% - 40px)">
   <div style="flex:1">
     <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:#00FF87;letter-spacing:1px">INSTALL MATCHMIND</div>
     <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#6B9E8A;margin-top:2px;letter-spacing:.3px">Add to home screen for app experience</div>
