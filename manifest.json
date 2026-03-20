@@ -1,0 +1,24 @@
+{
+  "name": "MatchMind",
+  "short_name": "MatchMind",
+  "description": "AI football match predictor with live data",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#06090B",
+  "theme_color": "#06090B",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": [
+    "sports",
+    "utilities"
+  ],
+  "screenshots": []
+}

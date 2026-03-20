@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="100" fill="#06090B"/>
+  <!-- Grid pattern -->
+  <line x1="102" y1="0" x2="102" y2="512" stroke="#00FF87" stroke-opacity="0.07" stroke-width="1"/>
+  <line x1="204" y1="0" x2="204" y2="512" stroke="#00FF87" stroke-opacity="0.07" stroke-width="1"/>
+  <line x1="308" y1="0" x2="308" y2="512" stroke="#00FF87" stroke-opacity="0.07" stroke-width="1"/>
+  <line x1="410" y1="0" x2="410" y2="512" stroke="#00FF87" stroke-opacity="0.07" stroke-width="1"/>
+  <line x1="0" y1="102" x2="512" y2="102" stroke="#00FF87" stroke-opacity="0.07" stroke-width="1"/>
+  <line x1="0" y1="204" x2="512" y2="204" stroke="#00FF87" stroke-opacity="0.07" stroke-width="1"/>
+  <line x1="0" y1="308" x2="512" y2="308" stroke="#00FF87" stroke-opacity="0.07" stroke-width="1"/>
+  <line x1="0" y1="410" x2="512" y2="410" stroke="#00FF87" stroke-opacity="0.07" stroke-width="1"/>
+  <!-- Border -->
+  <rect x="18" y="18" width="476" height="476" rx="88" fill="none" stroke="#00FF87" stroke-width="3" stroke-opacity="0.5"/>
+  <!-- MM lettering -->
+  <text x="256" y="300" font-family="Arial Black,sans-serif" font-weight="900"
+    font-size="230" fill="#00FF87" text-anchor="middle" dominant-baseline="middle"
+    letter-spacing="-8">MM</text>
+  <!-- Live dot -->
+  <circle cx="400" cy="115" r="22" fill="#00FF87"/>
+  <circle cx="400" cy="115" r="14" fill="#06090B"/>
+  <circle cx="400" cy="115" r="7" fill="#00FF87"/>
+</svg>
