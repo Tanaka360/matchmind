@@ -1,131 +1,1790 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>MatchMind (Gemini Version)</title>
-  <style>
-    body {
-      font-family: Arial;
-      background: #0b0f14;
-      color: #00ffcc;
-      text-align: center;
-      padding: 20px;
-    }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#070B0E">
+<title>MatchMind</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;900&family=Barlow:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ─────────────────────────────────────────
+   RESET
+───────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font-family:inherit;font-size:16px;border:none;outline:none;background:none}
+img{display:block;max-width:100%}
 
-    button {
-      padding: 10px 20px;
-      margin: 10px;
-      background: #00ffcc;
-      border: none;
-      cursor: pointer;
-      font-weight: bold;
-    }
+/* ─────────────────────────────────────────
+   TOKENS
+───────────────────────────────────────── */
+:root{
+  --green:#00E676;--green-d:#00C853;
+  --green-bg:rgba(0,230,118,.08);--green-b:rgba(0,230,118,.18);
+  --amber:#FFAB00;--amber-bg:rgba(255,171,0,.08);--amber-b:rgba(255,171,0,.2);
+  --red:#FF1744;--red-bg:rgba(255,23,68,.07);--red-b:rgba(255,23,68,.18);
+  --bg:#070B0E;--c1:#0E151A;--c2:#141E25;--c3:#1A2830;
+  --bd:rgba(255,255,255,.07);--bd2:rgba(0,230,118,.16);
+  --t1:#DFF0E8;--t2:#7BA898;--t3:#3A6054;
+  --fh:'Barlow Condensed',sans-serif;
+  --fb:'Barlow',sans-serif;
+  --fm:'JetBrains Mono',monospace;
+}
 
-    #matches {
-      margin-top: 20px;
-    }
+/* ─────────────────────────────────────────
+   SHELL
+───────────────────────────────────────── */
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--t1);font-family:var(--fb);display:flex;flex-direction:column}
+#app{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto;width:100%}
 
-    .match {
-      background: #111;
-      padding: 10px;
-      margin: 10px;
-      border-radius: 8px;
-    }
+/* ─────────────────────────────────────────
+   TOPBAR
+───────────────────────────────────────── */
+#topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 15px 11px;border-bottom:1px solid var(--bd);
+  flex-shrink:0;background:var(--bg);
+}
+.logo{font-family:var(--fh);font-size:26px;font-weight:900;letter-spacing:1px;color:var(--green);line-height:1}
+.logo b{color:var(--t1);font-weight:900}
+.topbar-r{display:flex;align-items:center;gap:8px}
+.live-badge{display:flex;align-items:center;gap:5px;font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1px}
+.ldot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);animation:ldot-pulse 2s ease-in-out infinite}
+@keyframes ldot-pulse{0%,100%{opacity:1}50%{opacity:.3}}
+#key-btn{
+  font-family:var(--fm);font-size:10px;letter-spacing:.5px;
+  border:1px solid var(--bd2);border-radius:6px;
+  color:var(--t2);padding:6px 10px;cursor:pointer;transition:all .2s;
+}
+#key-btn:hover,#key-btn.ok{color:var(--green);border-color:var(--green)}
 
-    #output {
-      margin-top: 20px;
-      color: white;
-    }
-  </style>
+/* ─────────────────────────────────────────
+   TABBAR
+───────────────────────────────────────── */
+#tabbar{display:flex;border-bottom:1px solid var(--bd);flex-shrink:0;background:var(--bg)}
+.tbb{
+  flex:1;font-family:var(--fh);font-size:15px;font-weight:700;letter-spacing:.5px;
+  padding:11px 8px;color:var(--t3);cursor:pointer;transition:all .2s;position:relative;
+}
+.tbb.on{color:var(--green)}
+.tbb.on::after{content:'';position:absolute;bottom:0;left:20%;right:20%;height:2px;background:var(--green);border-radius:2px 2px 0 0}
+
+/* ─────────────────────────────────────────
+   CONTENT AREA
+───────────────────────────────────────── */
+#content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;background:var(--bg)}
+.view{display:none;padding-bottom:60px}
+.view.on{display:block}
+
+/* ─────────────────────────────────────────
+   BANNERS
+───────────────────────────────────────── */
+.banner{
+  display:none;border-radius:8px;padding:10px 13px;margin:8px 12px;
+  font-family:var(--fm);font-size:11px;letter-spacing:.3px;line-height:1.5;
+}
+.banner.on{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.banner.amber{background:var(--amber-bg);border:1px solid var(--amber-b);color:var(--amber)}
+.banner.red{background:var(--red-bg);border:1px solid var(--red-b);color:var(--red)}
+.banner-btn{
+  background:var(--amber);color:#000;border:none;border-radius:5px;
+  font-family:var(--fh);font-size:13px;font-weight:700;padding:5px 12px;
+  cursor:pointer;white-space:nowrap;flex-shrink:0;
+}
+
+/* ─────────────────────────────────────────
+   DATE STRIP
+───────────────────────────────────────── */
+.date-wrap{
+  padding:9px 12px 7px;border-bottom:1px solid var(--bd);
+  position:sticky;top:0;background:var(--bg);z-index:10;
+}
+.date-strip{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.date-strip::-webkit-scrollbar{display:none}
+.dchip{
+  flex-shrink:0;border-radius:8px;padding:5px 11px;min-width:46px;
+  border:1px solid var(--bd);background:var(--c1);cursor:pointer;
+  transition:all .18s;text-align:center;
+}
+.dchip.on{background:var(--green);border-color:var(--green)}
+.dchip.on .dcd,.dchip.on .dcm{color:#000}
+.dcd{font-family:var(--fh);font-size:11px;font-weight:700;letter-spacing:.5px;color:var(--t2);line-height:1}
+.dcm{font-family:var(--fm);font-size:8px;color:var(--t3);margin-top:2px;letter-spacing:.3px}
+
+/* ─────────────────────────────────────────
+   LEAGUE FILTER
+───────────────────────────────────────── */
+.league-strip{
+  display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;
+  padding:7px 12px 6px;border-bottom:1px solid var(--bd);
+  -webkit-overflow-scrolling:touch;
+}
+.league-strip::-webkit-scrollbar{display:none}
+.lchip{
+  flex-shrink:0;border-radius:20px;padding:4px 11px;
+  border:1px solid var(--bd);background:var(--c1);
+  font-family:var(--fm);font-size:9px;color:var(--t2);
+  cursor:pointer;transition:all .18s;white-space:nowrap;letter-spacing:.3px;
+}
+.lchip.on{background:var(--green-bg);border-color:var(--green-b);color:var(--green)}
+
+/* ─────────────────────────────────────────
+   FIXTURE AREA
+───────────────────────────────────────── */
+#fix-area{padding:7px 12px}
+
+/* State box */
+.state-box{text-align:center;padding:44px 20px;font-family:var(--fm);font-size:11px;color:var(--t3);letter-spacing:.5px}
+.state-spinner{width:26px;height:26px;border:2px solid var(--bd);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* League group header */
+.lg-hdr{
+  display:flex;align-items:center;gap:7px;
+  font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1.5px;
+  padding:9px 0 5px;border-bottom:1px solid var(--bd);margin-bottom:5px;
+}
+.lg-hdr img{width:13px;height:13px;object-fit:contain;border-radius:2px}
+
+/* Fixture row */
+.frow{
+  display:flex;align-items:center;gap:9px;
+  padding:11px 12px;border-radius:10px;
+  background:var(--c1);border:1px solid var(--bd);
+  margin-bottom:5px;cursor:pointer;transition:all .18s;
+  position:relative;overflow:hidden;
+}
+.frow:active{background:var(--c2);border-color:var(--bd2)}
+.frow.pred{border-color:var(--green-b)}
+.frow.pred::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--green)}
+
+.fr-time{
+  font-family:var(--fm);font-size:10px;color:var(--t3);
+  min-width:32px;flex-shrink:0;text-align:center;letter-spacing:.3px;
+}
+.fr-time.live{color:var(--red)}
+
+.fr-teams{flex:1;min-width:0}
+.fr-team{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.fr-team:last-child{margin-bottom:0}
+.fr-logo{width:15px;height:15px;object-fit:contain;flex-shrink:0;border-radius:2px}
+.fr-logo-ph{width:15px;height:15px;background:var(--c3);border-radius:50%;flex-shrink:0}
+.fr-name{
+  font-family:var(--fh);font-size:15px;font-weight:700;color:var(--t1);
+  letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:145px;
+}
+.fr-live-score{font-family:var(--fh);font-size:17px;font-weight:900;color:var(--red);min-width:30px;text-align:center;flex-shrink:0;letter-spacing:-1px}
+
+.fr-right{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0}
+.fr-pred{font-family:var(--fh);font-size:21px;font-weight:900;color:var(--green);letter-spacing:-1px;line-height:1}
+.fr-conf{font-family:var(--fm);font-size:8px;letter-spacing:.3px;padding:2px 5px;border-radius:4px;background:var(--green-bg);color:var(--green);border:1px solid var(--green-b)}
+.fr-arrow{font-size:14px;color:var(--t3)}
+
+/* ─────────────────────────────────────────
+   DRAWER (bottom sheet)
+───────────────────────────────────────── */
+#dr-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(3px);z-index:50}
+#dr-overlay.on{display:block}
+#drawer{
+  position:fixed;bottom:0;left:0;right:0;
+  max-width:640px;margin:0 auto;
+  max-height:93vh;
+  background:var(--c1);border-radius:18px 18px 0 0;border-top:1px solid var(--bd2);
+  z-index:51;transform:translateY(100%);
+  transition:transform .3s cubic-bezier(.32,1,.24,1);
+  display:flex;flex-direction:column;
+}
+#drawer.on{transform:translateY(0)}
+.dr-handle{width:36px;height:4px;background:var(--c3);border-radius:2px;margin:9px auto 0;flex-shrink:0}
+.dr-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:11px 15px 9px;border-bottom:1px solid var(--bd);flex-shrink:0;
+}
+.dr-title{font-family:var(--fh);font-size:16px;font-weight:700;color:var(--t1);letter-spacing:.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;margin-right:10px}
+.dr-close-btn{
+  width:28px;height:28px;border-radius:50%;border:1px solid var(--bd);
+  color:var(--t2);font-size:14px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;
+}
+.dr-close-btn:hover{border-color:var(--red-b);color:var(--red)}
+#dr-body{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;padding:13px 13px 44px}
+
+/* ─────────────────────────────────────────
+   PIPELINE
+───────────────────────────────────────── */
+.pipeline{background:var(--c2);border-radius:10px;padding:11px 13px;margin-bottom:11px}
+.pl-hdr{font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1.5px;margin-bottom:9px}
+.pl-step{
+  display:flex;align-items:center;gap:9px;
+  padding:5px 0;border-bottom:1px solid rgba(255,255,255,.03);
+  font-family:var(--fm);font-size:11px;color:var(--t3);letter-spacing:.3px;
+}
+.pl-step:last-child{border:none}
+.pl-step.active{color:var(--green)}
+.pl-step.done{color:var(--t2)}
+.pl-step.err{color:var(--red)}
+.pl-ico{width:13px;height:13px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.mini-spin{width:10px;height:10px;border:1.5px solid transparent;border-top-color:var(--green);border-right-color:var(--green);border-radius:50%;animation:spin .7s linear infinite}
+.idle-dot{width:5px;height:5px;background:var(--c3);border-radius:50%}
+
+/* ─────────────────────────────────────────
+   PREDICTION HERO
+───────────────────────────────────────── */
+.pred-hero{
+  background:var(--c2);border-radius:14px;border:1px solid var(--bd2);
+  padding:16px 13px;margin-bottom:9px;position:relative;overflow:hidden;
+}
+.pred-hero::before{
+  content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:50%;height:1px;background:linear-gradient(90deg,transparent,var(--green),transparent);
+}
+.ph-comp{font-family:var(--fm);font-size:9px;color:var(--t2);letter-spacing:1.5px;text-align:center;margin-bottom:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-row{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.ph-team{flex:1;text-align:center;min-width:0}
+.ph-logo{width:34px;height:34px;object-fit:contain;margin:0 auto 5px;border-radius:4px}
+.ph-logo-ph{width:34px;height:34px;background:var(--c3);border-radius:50%;margin:0 auto 5px}
+.ph-name{font-family:var(--fh);font-size:14px;font-weight:700;color:var(--t1);letter-spacing:.3px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-form{display:flex;justify-content:center;gap:2px;margin-top:5px;flex-wrap:wrap}
+.fd{width:15px;height:15px;border-radius:50%;font-family:var(--fh);font-size:8px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.fd.W{background:var(--green-bg);color:var(--green);border:1px solid var(--green-b)}
+.fd.D{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-b)}
+.fd.L{background:var(--red-bg);color:var(--red);border:1px solid var(--red-b)}
+.ph-score-wrap{text-align:center;flex-shrink:0;min-width:86px}
+.ph-score{font-family:var(--fh);font-size:50px;font-weight:900;color:var(--green);letter-spacing:-3px;line-height:1;text-shadow:0 0 20px rgba(0,230,118,.28)}
+.ph-conf-txt{font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:.5px;margin-top:3px}
+.ph-bar{height:3px;background:var(--c3);border-radius:2px;margin:5px 8px 0;overflow:hidden}
+.ph-bar-fill{height:100%;background:linear-gradient(90deg,var(--green-d),var(--green));border-radius:2px;width:0%;transition:width 1s ease}
+
+/* ─────────────────────────────────────────
+   WIN PROB
+───────────────────────────────────────── */
+.prob-labels{display:flex;justify-content:space-between;font-family:var(--fm);font-size:9px;color:var(--t3);margin-bottom:5px;letter-spacing:.3px}
+.prob-bar{display:flex;border-radius:6px;overflow:hidden;gap:2px;height:30px;margin-bottom:9px}
+.pb{display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:13px;font-weight:700;overflow:hidden;min-width:0;transition:flex 1s ease}
+.pb-h{background:var(--green);color:#000}
+.pb-d{background:var(--amber);color:#000}
+.pb-a{background:var(--red);color:#fff}
+
+/* ─────────────────────────────────────────
+   SECTION LABEL
+───────────────────────────────────────── */
+.slbl{font-family:var(--fm);font-size:9px;color:var(--green);letter-spacing:2px;text-transform:uppercase;margin:13px 0 7px;opacity:.8}
+
+/* ─────────────────────────────────────────
+   DATA GRID (2-col)
+───────────────────────────────────────── */
+.data-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px}
+.dcard{background:var(--c2);border:1px solid var(--bd);border-radius:10px;padding:11px}
+.dcard-title{font-family:var(--fm);font-size:9px;color:var(--green);letter-spacing:1.5px;margin-bottom:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.03);font-size:11px}
+.drow:last-child{border:none}
+.drow-l{color:var(--t2)}
+.drow-v{font-family:var(--fm);font-size:10px;color:var(--t1)}
+.drow-v.g{color:var(--green)}.drow-v.a{color:var(--amber)}.drow-v.r{color:var(--red)}
+
+/* ─────────────────────────────────────────
+   STATS (2-col grid)
+───────────────────────────────────────── */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px}
+.stat-card{background:var(--c2);border:1px solid var(--bd);border-radius:10px;padding:11px;text-align:center}
+.stat-val{font-family:var(--fh);font-size:22px;font-weight:900;color:var(--green);letter-spacing:.3px;line-height:1}
+.stat-lbl{font-family:var(--fm);font-size:8px;color:var(--t3);letter-spacing:1px;margin-top:3px;text-transform:uppercase}
+
+/* ─────────────────────────────────────────
+   MARKETS (2-col grid)
+───────────────────────────────────────── */
+.mkt-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px}
+.mkt-card{background:var(--c2);border:1px solid var(--bd);border-radius:10px;padding:11px}
+.mkt-name{font-family:var(--fm);font-size:8px;color:var(--t3);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+.mkt-val{font-family:var(--fh);font-size:17px;font-weight:700;color:var(--t1);letter-spacing:.3px;margin-bottom:4px}
+.mkt-tag{font-family:var(--fm);font-size:9px;padding:2px 7px;border-radius:10px;display:inline-block;letter-spacing:.3px}
+.mt-g{background:var(--green-bg);color:var(--green);border:1px solid var(--green-b)}
+.mt-a{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-b)}
+.mt-r{background:var(--red-bg);color:var(--red);border:1px solid var(--red-b)}
+
+/* ─────────────────────────────────────────
+   H2H ROWS
+───────────────────────────────────────── */
+.h2h-row{display:flex;align-items:center;gap:7px;padding:7px 10px;background:var(--c2);border:1px solid var(--bd);border-radius:8px;margin-bottom:4px;font-size:11px}
+.h2h-date{font-family:var(--fm);font-size:9px;color:var(--t3);flex-shrink:0;min-width:58px}
+.h2h-teams{flex:1;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h2h-score{font-family:var(--fh);font-size:15px;font-weight:700;color:var(--green);flex-shrink:0}
+
+/* ─────────────────────────────────────────
+   INJURY ROWS
+───────────────────────────────────────── */
+.inj-row{display:flex;align-items:center;gap:7px;padding:7px 10px;background:var(--c2);border:1px solid var(--bd);border-radius:8px;margin-bottom:4px}
+.inj-badge{font-family:var(--fm);font-size:8px;padding:2px 6px;border-radius:4px;background:var(--green-bg);color:var(--green);border:1px solid var(--green-b);flex-shrink:0;white-space:nowrap}
+.inj-name{flex:1;font-size:11px;font-weight:500;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inj-reason{font-family:var(--fm);font-size:9px;color:var(--red);flex-shrink:0}
+
+/* ─────────────────────────────────────────
+   ANALYSIS CARD
+───────────────────────────────────────── */
+.analysis-card{background:var(--c2);border:1px solid var(--bd);border-left:3px solid var(--green);border-radius:10px;padding:13px;margin-bottom:9px}
+.analysis-txt{font-size:13px;line-height:1.72;color:var(--t1)}
+
+/* ─────────────────────────────────────────
+   BET ROWS
+───────────────────────────────────────── */
+.bet-row{display:flex;align-items:flex-start;gap:9px;padding:11px;background:var(--c2);border:1px solid var(--bd);border-radius:10px;margin-bottom:5px}
+.bet-num{font-family:var(--fh);font-size:19px;font-weight:900;color:var(--t3);min-width:20px;flex-shrink:0}
+.bet-body{flex:1;min-width:0}
+.bet-title{font-family:var(--fh);font-size:15px;font-weight:700;color:var(--green);letter-spacing:.3px;line-height:1.2;margin-bottom:2px}
+.bet-reason{font-size:12px;color:var(--t2);line-height:1.4}
+.bet-tag{font-family:var(--fm);font-size:9px;padding:3px 7px;border-radius:10px;flex-shrink:0;align-self:flex-start;white-space:nowrap}
+
+/* ─────────────────────────────────────────
+   LINEUP BUTTONS
+───────────────────────────────────────── */
+.lu-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-top:9px}
+.lu-btn{
+  background:var(--c2);border:1px dashed var(--bd2);border-radius:10px;
+  padding:11px 5px;cursor:pointer;transition:all .2s;text-align:center;
+}
+.lu-btn:active{border-color:var(--green);background:var(--green-bg)}
+.lu-btn-icon{font-size:16px;display:block;margin-bottom:3px}
+.lu-btn-label{font-family:var(--fh);font-size:12px;font-weight:700;color:var(--t1);letter-spacing:.3px;display:block}
+.lu-btn-sub{font-family:var(--fm);font-size:8px;color:var(--t3);letter-spacing:.3px;display:block;margin-top:1px}
+
+/* Empty state inline */
+.mt-empty{font-family:var(--fm);font-size:10px;color:var(--t3);padding:7px 0;letter-spacing:.3px}
+
+/* ─────────────────────────────────────────
+   HISTORY
+───────────────────────────────────────── */
+#hist-view{padding:9px 12px}
+.hist-card{display:flex;align-items:center;justify-content:space-between;background:var(--c1);border:1px solid var(--bd);border-radius:10px;padding:11px 13px;margin-bottom:7px}
+.hist-match{font-family:var(--fh);font-size:16px;font-weight:700;color:var(--t1);letter-spacing:.3px}
+.hist-meta{font-family:var(--fm);font-size:9px;color:var(--t3);margin-top:2px;letter-spacing:.3px}
+.hist-score{font-family:var(--fh);font-size:27px;font-weight:900;color:var(--green);letter-spacing:-1px}
+
+/* ─────────────────────────────────────────
+   MODALS (bottom sheet style)
+───────────────────────────────────────── */
+.modal-bg{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,.85);backdrop-filter:blur(4px);
+  z-index:200;align-items:flex-end;justify-content:center;
+}
+.modal-bg.on{display:flex}
+.modal{
+  background:var(--c1);border-radius:18px 18px 0 0;border-top:1px solid var(--bd2);
+  width:100%;max-width:640px;max-height:90vh;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:36px;
+}
+.modal-handle{width:36px;height:4px;background:var(--c3);border-radius:2px;margin:9px auto 13px}
+.modal-title{font-family:var(--fh);font-size:22px;font-weight:900;color:var(--t1);letter-spacing:.5px;padding:0 16px;margin-bottom:4px}
+.modal-desc{font-size:13px;color:var(--t2);line-height:1.6;padding:0 16px 13px;border-bottom:1px solid var(--bd)}
+.modal-desc a{color:var(--green);text-decoration:none}
+.modal-body{padding:13px 16px}
+.modal-body label{display:block;font-family:var(--fm);font-size:9px;color:var(--t3);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;margin-top:10px}
+.modal-body label:first-child{margin-top:0}
+.modal-body input,.modal-body textarea{
+  width:100%;background:var(--c2);border:1px solid var(--bd);border-radius:8px;
+  color:var(--t1);padding:11px 13px;transition:border .2s;
+}
+.modal-body input:focus,.modal-body textarea:focus{border-color:var(--green-b)}
+.modal-body input::placeholder,.modal-body textarea::placeholder{color:var(--t3)}
+.modal-body textarea{resize:vertical;min-height:70px;line-height:1.5}
+.modal-ok{
+  width:100%;background:var(--green);color:#000;border:none;border-radius:10px;
+  font-family:var(--fh);font-size:20px;font-weight:900;letter-spacing:.5px;
+  padding:14px;cursor:pointer;transition:all .2s;margin-top:13px;
+}
+.modal-ok:disabled{opacity:.5;cursor:not-allowed}
+.modal-cancel{display:block;text-align:center;font-family:var(--fm);font-size:11px;color:var(--t3);cursor:pointer;letter-spacing:.5px;margin-top:11px;padding:4px}
+.modal-cancel:hover{color:var(--t2)}
+
+/* Status pill */
+.status-pill{border-radius:8px;padding:9px 11px;font-family:var(--fm);font-size:11px;letter-spacing:.3px;margin-top:9px;display:none;line-height:1.5}
+.status-pill.on{display:block}
+.sp-ok{background:var(--green-bg);color:var(--green);border:1px solid var(--green-b)}
+.sp-warn{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-b)}
+.sp-err{background:var(--red-bg);color:var(--red);border:1px solid var(--red-b)}
+
+/* Lineup modal tabs */
+.lu-tabs{display:flex;gap:3px;background:var(--c2);border-radius:8px;padding:3px;margin-bottom:13px}
+.lu-tab{flex:1;font-family:var(--fh);font-size:13px;font-weight:700;color:var(--t3);background:none;border:none;cursor:pointer;padding:7px 4px;border-radius:6px;transition:all .2s}
+.lu-tab.on{background:var(--green);color:#000}
+.lu-pane{display:none}
+.lu-pane.on{display:block}
+
+/* Preview grids */
+.lu-preview{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+.lu-team-box{background:var(--c2);border:1px solid var(--bd);border-radius:8px;padding:9px}
+.lu-team-hdr{font-family:var(--fm);font-size:9px;color:var(--green);letter-spacing:1px;margin-bottom:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lu-player{font-size:12px;color:var(--t1);padding:2px 0;line-height:1.5}
+
+/* Dropzone */
+.dropzone{
+  border:2px dashed var(--bd2);border-radius:10px;
+  padding:22px 15px;text-align:center;cursor:pointer;transition:all .2s;
+}
+.dropzone.drag,.dropzone:active{border-color:var(--green);background:var(--green-bg)}
+.dz-icon{font-size:24px;margin-bottom:5px}
+.dz-title{font-family:var(--fh);font-size:17px;font-weight:700;color:var(--green);letter-spacing:.5px;margin-bottom:3px}
+.dz-sub{font-family:var(--fm);font-size:10px;color:var(--t3);letter-spacing:.3px}
+#dz-thumb{max-width:100%;max-height:130px;border-radius:6px;border:1px solid var(--bd);margin-top:9px;display:none}
+
+/* OCR edit */
+.ocr-edit{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+.ocr-box{background:var(--c2);border:1px solid var(--bd);border-radius:8px;padding:9px}
+.ocr-box-hdr{font-family:var(--fm);font-size:9px;color:var(--green);letter-spacing:1px;margin-bottom:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ocr-box textarea{width:100%;background:transparent;border:none;color:var(--t1);font-size:12px;line-height:1.65;resize:none;outline:none;min-height:110px;font-family:var(--fb)}
+</style>
 </head>
 <body>
+<div id="app">
 
-<h1>MatchMind ⚽</h1>
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <div class="logo">Match<b>Mind</b></div>
+    <div class="topbar-r">
+      <div class="live-badge"><div class="ldot"></div>LIVE</div>
+      <button id="key-btn" onclick="openSetup()">⚙ API KEY</button>
+    </div>
+  </div>
 
-<button onclick="loadMatches()">Load Matches</button>
+  <!-- TABBAR -->
+  <div id="tabbar">
+    <button class="tbb on" onclick="goTab('fixtures',this)">TODAY</button>
+    <button class="tbb" onclick="goTab('history',this)">HISTORY</button>
+  </div>
 
-<div id="matches">Click "Load Matches"</div>
+  <!-- CONTENT -->
+  <div id="content">
 
-<div id="output"></div>
+    <!-- FIXTURES VIEW -->
+    <div class="view on" id="view-fixtures">
+      <div id="setup-banner" class="banner amber">
+        <span>Add your API-Football key to load live fixtures</span>
+        <button class="banner-btn" onclick="openSetup()">SETUP</button>
+      </div>
+      <div id="err-banner" class="banner red"></div>
+      <div class="date-wrap"><div class="date-strip" id="date-strip"></div></div>
+      <div class="league-strip" id="league-strip"></div>
+      <div id="fix-area">
+        <div class="state-box" id="state-box">
+          <div class="state-spinner" id="state-spinner"></div>
+          <div id="state-msg">LOADING FIXTURES...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY VIEW -->
+    <div class="view" id="view-history">
+      <div id="hist-view">
+        <div class="state-box" id="hist-empty" style="display:none">
+          <div style="font-size:26px;margin-bottom:7px">📋</div>
+          NO PREDICTIONS YET
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- DRAWER OVERLAY + PANEL -->
+<div id="dr-overlay" onclick="closeDr()"></div>
+<div id="drawer">
+  <div class="dr-handle"></div>
+  <div class="dr-hdr">
+    <div class="dr-title" id="dr-title">Match Detail</div>
+    <button class="dr-close-btn" onclick="closeDr()">✕</button>
+  </div>
+  <div id="dr-body"></div>
+</div>
+
+<!-- SETUP MODAL -->
+<div class="modal-bg" id="setup-modal" onclick="if(event.target===this&&hasKey())closeSetup()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">API SETUP</div>
+    <div class="modal-desc">
+      MatchMind uses <strong>API-Football</strong> for live data — fixtures, form, H2H, injuries, standings.<br><br>
+      Free key (100 calls/day, no card needed) at
+      <a href="https://dashboard.api-football.com/register" target="_blank">dashboard.api-football.com</a>
+    </div>
+    <div class="modal-body">
+      <label>API-Football Key</label>
+      <input type="text" id="fk-input" placeholder="Paste your API-Football key..." autocomplete="off" spellcheck="false">
+      <button class="modal-ok" onclick="saveKey()">SAVE &amp; LOAD FIXTURES</button>
+      <div class="modal-cancel" id="setup-cancel" onclick="closeSetup()" style="display:none">Cancel</div>
+    </div>
+  </div>
+</div>
+
+<!-- LINEUP MODAL -->
+<div class="modal-bg" id="lu-modal" onclick="if(event.target===this)closeLU()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">UPDATE LINEUPS</div>
+    <div class="modal-desc">Add confirmed lineups for a more accurate prediction.</div>
+    <div class="modal-body">
+
+      <div class="lu-tabs">
+        <button class="lu-tab on" onclick="luTab('auto',this)">AUTO-FETCH</button>
+        <button class="lu-tab" onclick="luTab('photo',this)">PHOTO</button>
+        <button class="lu-tab" onclick="luTab('manual',this)">MANUAL</button>
+      </div>
+
+      <!-- AUTO -->
+      <div class="lu-pane on" id="lu-auto">
+        <p style="font-size:13px;color:var(--t2);line-height:1.6;margin-bottom:11px">Lineups appear on API-Football ~60 mins before kickoff.</p>
+        <button class="modal-ok" id="fetch-lu-btn" onclick="fetchLineups()" style="margin-top:0">CHECK FOR LINEUPS</button>
+        <div class="status-pill" id="fetch-stt"></div>
+        <div id="fetch-preview" style="display:none">
+          <div class="lu-preview" id="fetch-preview-grid"></div>
+          <button class="modal-ok" onclick="applyFetched()">USE THESE LINEUPS</button>
+        </div>
+      </div>
+
+      <!-- PHOTO -->
+      <div class="lu-pane" id="lu-photo">
+        <p style="font-size:13px;color:var(--t2);line-height:1.6;margin-bottom:11px">Screenshot the lineup from Twitter, Sky Sports, or BBC — Claude reads it automatically.</p>
+        <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+          <div class="dz-icon">📸</div>
+          <div class="dz-title">TAP TO UPLOAD</div>
+          <div class="dz-sub">PNG, JPG, WEBP supported</div>
+          <img id="dz-thumb" alt="">
+        </div>
+        <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handlePhoto(this)">
+        <div class="status-pill" id="ocr-stt"></div>
+        <div id="ocr-preview" style="display:none">
+          <div class="ocr-edit">
+            <div class="ocr-box">
+              <div class="ocr-box-hdr" id="ocr-hl">HOME XI</div>
+              <textarea id="ocr-home"></textarea>
+            </div>
+            <div class="ocr-box">
+              <div class="ocr-box-hdr" id="ocr-al">AWAY XI</div>
+              <textarea id="ocr-away"></textarea>
+            </div>
+          </div>
+          <p style="font-family:var(--fm);font-size:10px;color:var(--t3);margin-top:5px;letter-spacing:.3px">Edit names if needed, then apply.</p>
+          <button class="modal-ok" onclick="applyOCR()">USE THESE LINEUPS</button>
+        </div>
+      </div>
+
+      <!-- MANUAL -->
+      <div class="lu-pane" id="lu-manual">
+        <label id="manual-hl">Home Team XI</label>
+        <textarea id="manual-home" placeholder="e.g. 4-3-3: Raya; White, Saliba, Gabriel..."></textarea>
+        <label id="manual-al">Away Team XI</label>
+        <textarea id="manual-away" placeholder="e.g. 4-2-3-1: Sanchez; James, Disasi..."></textarea>
+        <label>Notes</label>
+        <textarea id="manual-notes" style="min-height:44px" placeholder="Any late changes..."></textarea>
+        <button class="modal-ok" onclick="applyManual()">USE THESE LINEUPS</button>
+      </div>
+
+      <div class="modal-cancel" onclick="closeLU()">Cancel</div>
+    </div>
+  </div>
+</div>
 
 <script>
-/* =========================
-  3a3927a6ed49b97f47969ff0cdf10607
-========================= */
-const GEMINI_API_KEY = "AIzaSyBmvjiXtL5jj5oJo5T5DaYQcQ8f-J_BZKE";
+'use strict';
 
-/* =========================
- 
-========================= */
-function loadMatches() {
-  const matches = [
-    { home: "Arsenal", away: "Chelsea" },
-    { home: "Barcelona", away: "Real Madrid" },
-    { home: "Man United", away: "Liverpool" }
-  ];
+/* ═══════════════════════════════════════════════════
+   CONFIG — replace placeholders with your real keys
+═══════════════════════════════════════════════════ */
+const CLAUDE_KEY  = 'AIzaSyBmvjiXtL5jj5oJo5T5DaYQcQ8f-J_BZKE';          // ← replace with your Anthropic API key
+const FOOTBALL_KEY= '
+3a3927a6ed49b97f47969ff0cdf10607';        // ← replace with your API-Football key
 
-  const container = document.getElementById("matches");
-  container.innerHTML = "";
+const CLAUDE_URL  = 'https://api.anthropic.com/v1/messages';
+const CLAUDE_MODEL= 'claude-sonnet-4-20250514';
+const FB_BASE     = 'https://v3.football.api-sports.io';
+const SEASON      = 2024;
 
-  matches.forEach(match => {
-    const div = document.createElement("div");
-    div.className = "match";
+// Top leagues (API-Football IDs) — expand or trim as you like
+const TOP_LEAGUES = [39,140,135,78,61,2,3,848,307,233,235,203,71,253,262,197,169,144,179,94,88,345,480];
 
-    div.innerHTML = `
-      <strong>${match.home} vs ${match.away}</strong><br>
-      <button onclick="predict('${match.home}', '${match.away}')">
-        Predict
-      </button>
-    `;
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+let FK         = localStorage.getItem('mm_fk') || FOOTBALL_KEY;
+let HIST       = [];
+let ALL_FIX    = [];
+let CUR_DATE   = today();
+let CUR_LEAGUE = 'ALL';
+let PRED_CACHE = {};
+let OPEN_FIX   = null;
+let OPEN_LD    = null;
+let FETCHED_XI = null;
+let OCR_XI     = null;
 
-    container.appendChild(div);
+try { HIST = JSON.parse(localStorage.getItem('mm_hist') || '[]'); } catch(_) {}
+
+/* ═══════════════════════════════════════════════════
+   GLOBAL ERROR HANDLING — catches crashes before
+   they show as blank screens
+═══════════════════════════════════════════════════ */
+window.onerror = function(msg, src, line, col, err) {
+  showErr('JS error: ' + msg + (line ? ' (line ' + line + ')' : ''));
+  console.error('[MatchMind] Error:', msg, err);
+  return false;
+};
+window.onunhandledrejection = function(e) {
+  const msg = (e.reason && e.reason.message) ? e.reason.message : String(e.reason);
+  showErr('Error: ' + msg);
+  console.error('[MatchMind] Unhandled rejection:', e.reason);
+};
+
+/* ═══════════════════════════════════════════════════
+   DATE HELPERS
+═══════════════════════════════════════════════════ */
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+function addDays(base, n) {
+  const d = new Date(base + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function dateLbl(ds) {
+  const diff = Math.round((new Date(ds + 'T12:00:00Z') - new Date(today() + 'T12:00:00Z')) / 86400000);
+  if (diff === 0) return { d: 'TODAY', m: '' };
+  if (diff === 1) return { d: 'TMR',   m: '' };
+  if (diff === -1) return { d: 'YEST', m: '' };
+  const x = new Date(ds + 'T12:00:00Z');
+  const days = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+  return { d: days[x.getUTCDay()], m: pad(x.getUTCDate()) + '/' + pad(x.getUTCMonth() + 1) };
+}
+function pad(n) { return String(n).padStart(2, '0'); }
+function kickoffTime(iso) {
+  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+function hasKey() { return !!FK && FK !== 'API FOOTBALL'; }
+
+/* ═══════════════════════════════════════════════════
+   SAFE DOM HELPERS
+═══════════════════════════════════════════════════ */
+function el(id) { return document.getElementById(id); }
+function safeShow(id, display) {
+  try { const e = el(id); if (e) e.style.display = display; } catch(_) {}
+}
+function safeClass(id, action, cls) {
+  try { const e = el(id); if (e) e.classList[action](cls); } catch(_) {}
+}
+function safeHTML(id, html) {
+  try { const e = el(id); if (e) e.innerHTML = html; } catch(_) {}
+}
+function safeText(id, txt) {
+  try { const e = el(id); if (e) e.textContent = txt; } catch(_) {}
+}
+
+/* ═══════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════ */
+function init() {
+  buildDateStrip();
+  updateKeyBtn();
+  if (!hasKey()) {
+    safeClass('setup-banner', 'add', 'on');
+    showState('ADD API KEY — tap SETUP to continue', false);
+    openSetup();
+  } else {
+    safeClass('setup-banner', 'remove', 'on');
+    loadFixtures(CUR_DATE);
+  }
+
+  // Drag-and-drop on photo dropzone
+  const dz = el('dropzone');
+  if (dz) {
+    dz.addEventListener('dragover', function(e) { e.preventDefault(); dz.classList.add('drag'); });
+    dz.addEventListener('dragleave', function() { dz.classList.remove('drag'); });
+    dz.addEventListener('drop', function(e) {
+      e.preventDefault();
+      dz.classList.remove('drag');
+      const f = e.dataTransfer.files[0];
+      if (f && f.type.startsWith('image/')) processPhoto(f);
+    });
+  }
+}
+
+function updateKeyBtn() {
+  const btn = el('key-btn');
+  if (!btn) return;
+  if (hasKey()) { btn.textContent = '✓ API KEY'; btn.classList.add('ok'); }
+  else           { btn.textContent = '⚙ API KEY'; btn.classList.remove('ok'); }
+}
+
+/* ═══════════════════════════════════════════════════
+   TABS
+═══════════════════════════════════════════════════ */
+function goTab(name, btn) {
+  document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('on'); });
+  document.querySelectorAll('.tbb').forEach(function(b)  { b.classList.remove('on'); });
+  safeClass('view-' + name, 'add', 'on');
+  if (btn) btn.classList.add('on');
+  if (name === 'history') renderHistory();
+}
+
+/* ═══════════════════════════════════════════════════
+   DATE STRIP
+═══════════════════════════════════════════════════ */
+function buildDateStrip() {
+  const strip = el('date-strip');
+  if (!strip) return;
+  strip.innerHTML = '';
+  for (let i = -1; i <= 6; i++) {
+    const ds  = addDays(today(), i);
+    const lbl = dateLbl(ds);
+    const chip = document.createElement('div');
+    chip.className = 'dchip' + (ds === CUR_DATE ? ' on' : '');
+    chip.innerHTML = '<div class="dcd">' + lbl.d + '</div>' + (lbl.m ? '<div class="dcm">' + lbl.m + '</div>' : '');
+    chip.dataset.date = ds;
+    chip.addEventListener('click', function() { selectDate(ds); });
+    strip.appendChild(chip);
+  }
+  setTimeout(function() {
+    const active = strip.querySelector('.on');
+    if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, 50);
+}
+
+function selectDate(ds) {
+  CUR_DATE   = ds;
+  CUR_LEAGUE = 'ALL';
+  document.querySelectorAll('.dchip').forEach(function(c) {
+    c.classList.toggle('on', c.dataset.date === ds);
+  });
+  loadFixtures(ds);
+}
+
+/* ═══════════════════════════════════════════════════
+   FOOTBALL API
+═══════════════════════════════════════════════════ */
+async function fApi(path) {
+  if (!FK) throw new Error('No API-Football key set');
+  const res = await fetch(FB_BASE + path, { headers: { 'x-apisports-key': FK } });
+  if (!res.ok) throw new Error('API-Football HTTP ' + res.status);
+  const data = await res.json();
+  if (data.errors && Object.keys(data.errors).length) {
+    throw new Error(Object.values(data.errors)[0]);
+  }
+  return data.response || [];
+}
+
+/* ═══════════════════════════════════════════════════
+   LOAD FIXTURES
+═══════════════════════════════════════════════════ */
+async function loadFixtures(ds) {
+  if (!hasKey()) return;
+  showState('LOADING FIXTURES...', true);
+  hideErr();
+  safeHTML('league-strip', '');
+  safeClass('setup-banner', 'remove', 'on');
+
+  try {
+    let raw = await fApi('/fixtures?date=' + ds);
+    // Filter to top leagues; show all if none match
+    let filtered = raw.filter(function(f) { return TOP_LEAGUES.includes(f.league.id); });
+    if (!filtered.length) filtered = raw;
+    filtered.sort(function(a, b) { return new Date(a.fixture.date) - new Date(b.fixture.date); });
+    ALL_FIX = filtered;
+    buildLeagueStrip(filtered);
+    renderFixtures();
+  } catch (e) {
+    showErr(e.message);
+    showState('FAILED TO LOAD', false);
+  }
+}
+
+function buildLeagueStrip(fixtures) {
+  const strip = el('league-strip');
+  if (!strip) return;
+  strip.innerHTML = '';
+
+  const seen = {}, leagues = [];
+  fixtures.forEach(function(f) {
+    if (!seen[f.league.id]) { seen[f.league.id] = true; leagues.push(f.league); }
+  });
+
+  const allChip = document.createElement('div');
+  allChip.className = 'lchip' + (CUR_LEAGUE === 'ALL' ? ' on' : '');
+  allChip.textContent = 'ALL';
+  allChip.addEventListener('click', function() { filterLeague('ALL', allChip); });
+  strip.appendChild(allChip);
+
+  leagues.forEach(function(lg) {
+    const c = document.createElement('div');
+    c.className = 'lchip' + (CUR_LEAGUE === lg.id ? ' on' : '');
+    c.textContent = lg.name;
+    c.addEventListener('click', function() { filterLeague(lg.id, c); });
+    strip.appendChild(c);
   });
 }
 
-/* =========================
-   Gemini Prediction
-========================= */
-async function predict(home, away) {
-  const output = document.getElementById("output");
-  output.innerHTML = "Analyzing match...";
+function filterLeague(id, chip) {
+  CUR_LEAGUE = id;
+  document.querySelectorAll('.lchip').forEach(function(c) { c.classList.remove('on'); });
+  if (chip) chip.classList.add('on');
+  renderFixtures();
+}
 
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  text: `Predict the outcome of this football match: ${home} vs ${away}. Give a short prediction and reasoning.`
-                }
-              ]
-            }
-          ]
-        })
+/* ═══════════════════════════════════════════════════
+   RENDER FIXTURE LIST
+═══════════════════════════════════════════════════ */
+function renderFixtures() {
+  const fixtures = CUR_LEAGUE === 'ALL'
+    ? ALL_FIX
+    : ALL_FIX.filter(function(f) { return f.league.id === CUR_LEAGUE; });
+
+  const area = el('fix-area');
+  if (!area) return;
+  area.innerHTML = '';
+
+  if (!fixtures.length) { showState('NO MATCHES FOUND', false); return; }
+  hideState();
+
+  // Group by league
+  const groups = {};
+  fixtures.forEach(function(f) {
+    if (!groups[f.league.id]) groups[f.league.id] = { league: f.league, matches: [] };
+    groups[f.league.id].matches.push(f);
+  });
+
+  Object.values(groups).forEach(function(g) {
+    // League header
+    const hdr = document.createElement('div');
+    hdr.className = 'lg-hdr';
+    if (g.league.logo) {
+      const img = document.createElement('img');
+      img.src = g.league.logo;
+      img.onerror = function() { this.style.display = 'none'; };
+      hdr.appendChild(img);
+    }
+    const span = document.createElement('span');
+    span.textContent = g.league.name + ' — ' + g.league.country;
+    hdr.appendChild(span);
+    area.appendChild(hdr);
+
+    // Fixture rows
+    g.matches.forEach(function(f) {
+      try {
+        area.appendChild(buildRow(f));
+      } catch (e) {
+        console.error('[MatchMind] buildRow error:', e);
       }
-    );
+    });
+  });
+}
 
-    const data = await response.json();
+function buildRow(f) {
+  const isLive  = ['1H','HT','2H','ET','BT','P'].includes(f.fixture.status.short);
+  const isDone  = ['FT','AET','PEN'].includes(f.fixture.status.short);
+  const cached  = PRED_CACHE[f.fixture.id];
 
-    const text =
-      data.candidates?.[0]?.content?.parts?.[0]?.text ||
-      "No response from AI";
+  const row = document.createElement('div');
+  row.className = 'frow' + (cached ? ' pred' : '');
+  row.id = 'row-' + f.fixture.id;
+  row.addEventListener('click', function() { openDr(f); });
 
-    output.innerHTML = `
-      <h3>${home} vs ${away}</h3>
-      <p>${text}</p>
-    `;
-  } catch (error) {
-    output.innerHTML = "Error: " + error.message;
+  // Time
+  const timeDiv = document.createElement('div');
+  if (isLive) {
+    timeDiv.className = 'fr-time live';
+    timeDiv.textContent = (f.fixture.status.elapsed || 'LIVE') + "'";
+  } else if (isDone) {
+    timeDiv.className = 'fr-time';
+    timeDiv.textContent = 'FT';
+  } else {
+    timeDiv.className = 'fr-time';
+    timeDiv.textContent = kickoffTime(f.fixture.date);
+  }
+
+  // Teams
+  const teamsDiv = document.createElement('div');
+  teamsDiv.className = 'fr-teams';
+  teamsDiv.appendChild(buildTeamLine(f.teams.home));
+  teamsDiv.appendChild(buildTeamLine(f.teams.away));
+
+  // Middle score (live/done)
+  row.appendChild(timeDiv);
+  row.appendChild(teamsDiv);
+
+  if ((isLive || isDone) && f.goals.home !== null) {
+    const scoreDiv = document.createElement('div');
+    scoreDiv.className = 'fr-live-score';
+    scoreDiv.textContent = f.goals.home + '-' + f.goals.away;
+    row.appendChild(scoreDiv);
+  }
+
+  // Right side
+  const rightDiv = document.createElement('div');
+  rightDiv.className = 'fr-right';
+  if (cached) {
+    const ps = document.createElement('div');
+    ps.className = 'fr-pred';
+    ps.textContent = cached.pred.predicted_score || '?';
+    const conf = document.createElement('div');
+    conf.className = 'fr-conf';
+    conf.textContent = 'CONF ' + (cached.pred.confidence || '?') + '%';
+    rightDiv.appendChild(ps);
+    rightDiv.appendChild(conf);
+  } else {
+    const arr = document.createElement('div');
+    arr.className = 'fr-arrow';
+    arr.textContent = '›';
+    rightDiv.appendChild(arr);
+  }
+  row.appendChild(rightDiv);
+
+  return row;
+}
+
+function buildTeamLine(team) {
+  const div = document.createElement('div');
+  div.className = 'fr-team';
+
+  if (team.logo) {
+    const img = document.createElement('img');
+    img.className = 'fr-logo';
+    img.src = team.logo;
+    img.alt = '';
+    img.onerror = function() {
+      const ph = document.createElement('div');
+      ph.className = 'fr-logo-ph';
+      this.parentNode.replaceChild(ph, this);
+    };
+    div.appendChild(img);
+  } else {
+    const ph = document.createElement('div');
+    ph.className = 'fr-logo-ph';
+    div.appendChild(ph);
+  }
+
+  const name = document.createElement('span');
+  name.className = 'fr-name';
+  name.textContent = team.name;
+  div.appendChild(name);
+  return div;
+}
+
+/* ═══════════════════════════════════════════════════
+   DRAWER
+═══════════════════════════════════════════════════ */
+const PIPE_STEPS = [
+  { id: 'form',  label: 'Loading last 10 results per team' },
+  { id: 'h2h',   label: 'Fetching head-to-head history' },
+  { id: 'stand', label: 'Getting league standings' },
+  { id: 'inj',   label: 'Checking injuries and suspensions' },
+  { id: 'ai',    label: 'AI generating prediction' },
+];
+
+function openDr(f) {
+  OPEN_FIX   = f;
+  OPEN_LD    = null;
+  FETCHED_XI = null;
+  OCR_XI     = null;
+
+  safeText('dr-title', f.teams.home.name + ' vs ' + f.teams.away.name);
+  safeHTML('dr-body', '');
+  safeClass('dr-overlay', 'add', 'on');
+  safeClass('drawer', 'add', 'on');
+
+  if (PRED_CACHE[f.fixture.id]) {
+    const c = PRED_CACHE[f.fixture.id];
+    OPEN_LD = c.ld;
+    renderDr(c.pred, c.ld);
+  } else {
+    runAnalysis(f, null);
   }
 }
-</script>
 
+function closeDr() {
+  safeClass('dr-overlay', 'remove', 'on');
+  safeClass('drawer', 'remove', 'on');
+}
+
+function showPipeline() {
+  const body = el('dr-body');
+  if (!body) return;
+  let html = '<div class="pipeline"><div class="pl-hdr">FETCHING LIVE DATA</div>';
+  PIPE_STEPS.forEach(function(s) {
+    html += '<div class="pl-step" id="ps-' + s.id + '"><div class="pl-ico"><div class="idle-dot"></div></div><span>' + s.label + '</span></div>';
+  });
+  html += '</div>';
+  body.innerHTML = html;
+}
+
+function pStep(id, state, note) {
+  const step = el('ps-' + id);
+  if (!step) return;
+  step.className = 'pl-step ' + state;
+  const ico = step.querySelector('.pl-ico');
+  if (ico) {
+    if (state === 'active') ico.innerHTML = '<div class="mini-spin"></div>';
+    else if (state === 'done') ico.innerHTML = '<span style="color:var(--green);font-size:11px">✓</span>';
+    else if (state === 'err')  ico.innerHTML = '<span style="color:var(--red);font-size:11px">✗</span>';
+  }
+  if (note) {
+    const span = step.querySelector('span');
+    if (span) span.textContent += ' — ' + note;
+  }
+}
+
+async function runAnalysis(f, lineupOverride) {
+  showPipeline();
+
+  try {
+    // FORM
+    pStep('form', 'active');
+    const [hFix, aFix] = await Promise.all([
+      fApi('/fixtures?team=' + f.teams.home.id + '&last=10&status=FT'),
+      fApi('/fixtures?team=' + f.teams.away.id + '&last=10&status=FT'),
+    ]);
+    pStep('form', 'done', hFix.length + ' matches each');
+
+    // H2H
+    pStep('h2h', 'active');
+    const h2h = await fApi('/fixtures/headtohead?h2h=' + f.teams.home.id + '-' + f.teams.away.id + '&last=8');
+    pStep('h2h', 'done', h2h.length + ' meetings');
+
+    // STANDINGS
+    pStep('stand', 'active');
+    let hRow = null, aRow = null;
+    try {
+      const [hS, aS] = await Promise.all([
+        fApi('/standings?team=' + f.teams.home.id + '&season=' + SEASON + '&league=' + f.league.id),
+        fApi('/standings?team=' + f.teams.away.id + '&season=' + SEASON + '&league=' + f.league.id),
+      ]);
+      hRow = extractStanding(hS, f.teams.home.id);
+      aRow = extractStanding(aS, f.teams.away.id);
+    } catch (_) {}
+    pStep('stand', 'done', hRow ? 'loaded' : 'not available');
+
+    // INJURIES
+    pStep('inj', 'active');
+    let hInj = [], aInj = [];
+    try {
+      [hInj, aInj] = await Promise.all([
+        fApi('/injuries?team=' + f.teams.home.id + '&season=' + SEASON + '&league=' + f.league.id),
+        fApi('/injuries?team=' + f.teams.away.id + '&season=' + SEASON + '&league=' + f.league.id),
+      ]);
+    } catch (_) {}
+    pStep('inj', 'done', (hInj.length + aInj.length) + ' records');
+
+    // AI PREDICTION
+    pStep('ai', 'active');
+    const ld = { f, hFix, aFix, h2h, hRow, aRow, hInj, aInj };
+    const pred = await callClaude(ld, lineupOverride);
+    pStep('ai', 'done');
+
+    OPEN_LD = ld;
+    PRED_CACHE[f.fixture.id] = { pred, ld };
+    updateRow(f, pred);
+    saveHistory(pred, f);
+    renderDr(pred, ld);
+
+  } catch (e) {
+    PIPE_STEPS.forEach(function(s) { pStep(s.id, 'err'); });
+    const body = el('dr-body');
+    if (body) {
+      body.innerHTML += '<div class="status-pill on sp-err" style="margin-top:8px">' + e.message + '</div>';
+    }
+    console.error('[MatchMind] Analysis error:', e);
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   RENDER DRAWER RESULTS
+═══════════════════════════════════════════════════ */
+function renderDr(pred, ld) {
+  const body = el('dr-body');
+  if (!body) return;
+
+  const { f, hFix, aFix, h2h, hRow, aRow, hInj, aInj } = ld;
+  const hw   = pred.home_win_prob || 33;
+  const dw   = pred.draw_prob     || 34;
+  const aw   = pred.away_win_prob || 33;
+  const conf = pred.confidence    || 0;
+  const hS   = teamStats(hFix, f.teams.home.id);
+  const aS   = teamStats(aFix, f.teams.away.id);
+  const hF   = formArr(hFix, f.teams.home.id);
+  const aF   = formArr(aFix, f.teams.away.id);
+
+  body.innerHTML = [
+    predHeroHTML(pred, f, hF, aF, conf),
+    probBarHTML(hw, dw, aw, f),
+    '<div class="slbl">Live Data</div>',
+    dataGridHTML(hS, hRow, f.teams.home, aS, aRow, f.teams.away),
+    '<div class="slbl">Key Stats</div>',
+    statsHTML(pred),
+    '<div class="slbl">Betting Markets</div>',
+    mktGridHTML(pred),
+    '<div class="slbl">Head to Head</div>',
+    h2hHTML(h2h),
+    '<div class="slbl">Injuries &amp; Suspensions</div>',
+    injHTML(hInj, aInj, f.teams.home.name, f.teams.away.name),
+    '<div class="slbl">AI Analysis</div>',
+    '<div class="analysis-card"><div class="analysis-txt">' + esc(pred.analysis || '—') + '</div></div>',
+    '<div class="slbl">Recommended Bets</div>',
+    betsHTML(pred.recommended_bets),
+    '<div class="slbl">Update Lineups</div>',
+    lineupBtnsHTML(),
+  ].join('');
+
+  // Animate confidence bar after render
+  requestAnimationFrame(function() {
+    const bar = body.querySelector('.ph-bar-fill');
+    if (bar) bar.style.width = conf + '%';
+  });
+}
+
+/* — HTML builders — */
+function predHeroHTML(pred, f, hF, aF, conf) {
+  return '<div class="pred-hero">' +
+    '<div class="ph-comp">' + esc(f.league.name) + '</div>' +
+    '<div class="ph-row">' +
+      '<div class="ph-team">' +
+        logoHTML(f.teams.home.logo, 'ph-logo', 'ph-logo-ph') +
+        '<div class="ph-name">' + esc(f.teams.home.name) + '</div>' +
+        '<div class="ph-form">' + hF.map(function(r) { return '<div class="fd ' + r + '">' + r + '</div>'; }).join('') + '</div>' +
+      '</div>' +
+      '<div class="ph-score-wrap">' +
+        '<div class="ph-score">' + esc(pred.predicted_score || '?') + '</div>' +
+        '<div class="ph-conf-txt">CONF ' + conf + '%</div>' +
+        '<div class="ph-bar"><div class="ph-bar-fill"></div></div>' +
+      '</div>' +
+      '<div class="ph-team">' +
+        logoHTML(f.teams.away.logo, 'ph-logo', 'ph-logo-ph') +
+        '<div class="ph-name">' + esc(f.teams.away.name) + '</div>' +
+        '<div class="ph-form">' + aF.map(function(r) { return '<div class="fd ' + r + '">' + r + '</div>'; }).join('') + '</div>' +
+      '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function probBarHTML(hw, dw, aw, f) {
+  return '<div class="prob-labels">' +
+    '<span>' + esc(f.teams.home.name) + ' Win</span>' +
+    '<span>Draw</span>' +
+    '<span>' + esc(f.teams.away.name) + ' Win</span>' +
+  '</div>' +
+  '<div class="prob-bar">' +
+    '<div class="pb pb-h" style="flex:' + hw + '">' + hw + '%</div>' +
+    '<div class="pb pb-d" style="flex:' + dw + '">' + dw + '%</div>' +
+    '<div class="pb pb-a" style="flex:' + aw + '">' + aw + '%</div>' +
+  '</div>';
+}
+
+function dataGridHTML(hS, hRow, hTeam, aS, aRow, aTeam) {
+  return '<div class="data-grid">' +
+    '<div class="dcard">' +
+      '<div class="dcard-title">' + esc(hTeam.name.toUpperCase()) + '</div>' +
+      dataRowsHTML([
+        ['Form', hS.w + 'W ' + hS.d + 'D ' + hS.l + 'L', ''],
+        ['Avg Scored',    hS.avgSc + '/game', parseFloat(hS.avgSc) >= 1.5 ? 'g' : parseFloat(hS.avgSc) >= 1 ? 'a' : 'r'],
+        ['Avg Conceded',  hS.avgCo + '/game', parseFloat(hS.avgCo) <= 1   ? 'g' : parseFloat(hS.avgCo) <= 1.5 ? 'a' : 'r'],
+        hRow ? ['League Pos', '#' + hRow.rank, ''] : null,
+        hRow ? ['Points', hRow.points + 'pts', ''] : null,
+      ]) +
+    '</div>' +
+    '<div class="dcard">' +
+      '<div class="dcard-title">' + esc(aTeam.name.toUpperCase()) + '</div>' +
+      dataRowsHTML([
+        ['Form', aS.w + 'W ' + aS.d + 'D ' + aS.l + 'L', ''],
+        ['Avg Scored',    aS.avgSc + '/game', parseFloat(aS.avgSc) >= 1.5 ? 'g' : parseFloat(aS.avgSc) >= 1 ? 'a' : 'r'],
+        ['Avg Conceded',  aS.avgCo + '/game', parseFloat(aS.avgCo) <= 1   ? 'g' : parseFloat(aS.avgCo) <= 1.5 ? 'a' : 'r'],
+        aRow ? ['League Pos', '#' + aRow.rank, ''] : null,
+        aRow ? ['Points', aRow.points + 'pts', ''] : null,
+      ]) +
+    '</div>' +
+  '</div>';
+}
+
+function dataRowsHTML(rows) {
+  return rows.filter(Boolean).map(function(r) {
+    return '<div class="drow"><span class="drow-l">' + esc(r[0]) + '</span><span class="drow-v ' + (r[2] || '') + '">' + esc(r[1]) + '</span></div>';
+  }).join('');
+}
+
+function statsHTML(pred) {
+  return '<div class="stats-grid">' +
+    statCard(pred.xg_home    || '—', 'xG Home') +
+    statCard(pred.xg_away    || '—', 'xG Away') +
+    statCard(pred.cards_estimate   || '—', 'Cards Est') +
+    statCard(pred.corners_estimate || '—', 'Corners Est') +
+  '</div>';
+}
+function statCard(val, lbl) {
+  return '<div class="stat-card"><div class="stat-val">' + esc(String(val)) + '</div><div class="stat-lbl">' + esc(lbl) + '</div></div>';
+}
+
+function mktGridHTML(pred) {
+  function mkt(name, val, prob) {
+    const cls = prob != null ? (prob >= 65 ? 'mt-g' : prob >= 40 ? 'mt-a' : 'mt-r') : 'mt-a';
+    const tag  = prob != null ? prob + '%' : (val || '—');
+    return '<div class="mkt-card">' +
+      '<div class="mkt-name">' + esc(name) + '</div>' +
+      '<div class="mkt-val">'  + esc(val  || '—') + '</div>' +
+      '<div class="mkt-tag ' + cls + '">' + esc(String(tag)) + '</div>' +
+    '</div>';
+  }
+  return '<div class="mkt-grid">' +
+    mkt('BTTS',         pred.btts,           pred.btts_prob) +
+    mkt('Over 2.5',     pred.over_2_5,       pred.over_2_5_prob) +
+    mkt('Over 1.5',     pred.over_1_5,       pred.over_1_5_prob) +
+    mkt('Corners',      pred.corners_verdict, null) +
+    mkt('Home CS',      pred.home_clean_sheet, pred.home_clean_sheet_prob) +
+    mkt('Away CS',      pred.away_clean_sheet, pred.away_clean_sheet_prob) +
+  '</div>';
+}
+
+function h2hHTML(h2h) {
+  if (!h2h || !h2h.length) return '<div class="mt-empty">No H2H history found</div>';
+  return h2h.slice(0, 6).map(function(x) {
+    return '<div class="h2h-row">' +
+      '<div class="h2h-date">'   + esc(x.fixture.date.slice(0, 10)) + '</div>' +
+      '<div class="h2h-teams">'  + esc(x.teams.home.name + ' v ' + x.teams.away.name) + '</div>' +
+      '<div class="h2h-score">'  + x.goals.home + '-' + x.goals.away + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function injHTML(hInj, aInj, hName, aName) {
+  const hTag = hName.split(' ').pop().toUpperCase();
+  const aTag = aName.split(' ').pop().toUpperCase();
+  const all = []
+    .concat(hInj.slice(0, 4).map(function(i) { return { name: i.player.name, reason: i.player.reason || 'Injured', tag: hTag }; }))
+    .concat(aInj.slice(0, 4).map(function(i) { return { name: i.player.name, reason: i.player.reason || 'Injured', tag: aTag }; }));
+  if (!all.length) return '<div class="mt-empty">No injury data for this competition</div>';
+  return all.map(function(i) {
+    return '<div class="inj-row">' +
+      '<div class="inj-badge">' + esc(i.tag)    + '</div>' +
+      '<div class="inj-name">'  + esc(i.name)   + '</div>' +
+      '<div class="inj-reason">'+ esc(i.reason) + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function betsHTML(bets) {
+  if (!bets || !bets.length) return '<div class="mt-empty">No bets generated</div>';
+  return bets.map(function(b, i) {
+    const tagCls = b.confidence === 'HIGH' ? 'mt-g' : 'mt-a';
+    return '<div class="bet-row">' +
+      '<div class="bet-num">' + pad(i + 1) + '</div>' +
+      '<div class="bet-body">' +
+        '<div class="bet-title">' + esc(b.bet || String(b)) + '</div>' +
+        (b.reasoning ? '<div class="bet-reason">' + esc(b.reasoning) + '</div>' : '') +
+      '</div>' +
+      '<div class="bet-tag ' + tagCls + '">' + esc(b.confidence || '') + '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function lineupBtnsHTML() {
+  return '<div class="lu-grid">' +
+    '<div class="lu-btn" onclick="openLU(\'auto\')">' +
+      '<span class="lu-btn-icon">⚡</span>' +
+      '<span class="lu-btn-label">AUTO-FETCH</span>' +
+      '<span class="lu-btn-sub">From API</span>' +
+    '</div>' +
+    '<div class="lu-btn" onclick="openLU(\'photo\')">' +
+      '<span class="lu-btn-icon">📸</span>' +
+      '<span class="lu-btn-label">PHOTO OCR</span>' +
+      '<span class="lu-btn-sub">Screenshot</span>' +
+    '</div>' +
+    '<div class="lu-btn" onclick="openLU(\'manual\')">' +
+      '<span class="lu-btn-icon">✏️</span>' +
+      '<span class="lu-btn-label">MANUAL</span>' +
+      '<span class="lu-btn-sub">Type it in</span>' +
+    '</div>' +
+  '</div>';
+}
+
+function logoHTML(url, imgCls, phCls) {
+  if (!url) return '<div class="' + phCls + '"></div>';
+  return '<img class="' + imgCls + '" src="' + esc(url) + '" alt="" onerror="this.style.display=\'none\'">';
+}
+
+/* ═══════════════════════════════════════════════════
+   STATS / FORM HELPERS
+═══════════════════════════════════════════════════ */
+function formArr(fixtures, teamId) {
+  return fixtures.slice(-5).reverse().map(function(f) {
+    const isH = f.teams.home.id === teamId;
+    const gs  = isH ? f.goals.home : f.goals.away;
+    const gc  = isH ? f.goals.away : f.goals.home;
+    if (gs === null) return 'D';
+    return gs > gc ? 'W' : gs < gc ? 'L' : 'D';
+  });
+}
+
+function teamStats(fixtures, teamId) {
+  let sc = 0, co = 0, w = 0, d = 0, l = 0;
+  fixtures.forEach(function(f) {
+    const isH = f.teams.home.id === teamId;
+    const gs  = isH ? f.goals.home : f.goals.away;
+    const gc  = isH ? f.goals.away : f.goals.home;
+    if (gs === null) return;
+    sc += gs; co += gc;
+    if (gs > gc) w++;
+    else if (gs < gc) l++;
+    else d++;
+  });
+  const n = fixtures.length || 1;
+  return { w, d, l, avgSc: (sc / n).toFixed(1), avgCo: (co / n).toFixed(1) };
+}
+
+function extractStanding(data, teamId) {
+  if (!data || !data.length) return null;
+  try {
+    for (const group of data[0].league.standings) {
+      for (const row of group) {
+        if (row.team.id === teamId) return row;
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
+function updateRow(f, pred) {
+  const row = el('row-' + f.fixture.id);
+  if (!row) return;
+  row.classList.add('pred');
+  const right = row.querySelector('.fr-right');
+  if (right) {
+    right.innerHTML =
+      '<div class="fr-pred">' + esc(pred.predicted_score || '?') + '</div>' +
+      '<div class="fr-conf">CONF ' + (pred.confidence || '?') + '%</div>';
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   CLAUDE AI
+═══════════════════════════════════════════════════ */
+function buildPrompt(ld, lu) {
+  const { f, hFix, aFix, h2h, hRow, aRow, hInj, aInj } = ld;
+  const hS = teamStats(hFix, f.teams.home.id);
+  const aS = teamStats(aFix, f.teams.away.id);
+
+  function fmtFix(fixes, tid, n) {
+    return fixes.slice(-n).map(function(x) {
+      const isH = x.teams.home.id === tid;
+      const gs  = isH ? x.goals.home : x.goals.away;
+      const gc  = isH ? x.goals.away : x.goals.home;
+      const opp = isH ? x.teams.away.name : x.teams.home.name;
+      return (gs > gc ? 'W' : gs < gc ? 'L' : 'D') + ' ' + gs + '-' + gc + ' vs ' + opp + (isH ? '(H)' : '(A)');
+    }).join(', ');
+  }
+
+  const h2hStr = h2h.slice(0, 5).map(function(x) {
+    return x.fixture.date.slice(0, 10) + ': ' + x.teams.home.name + ' ' + x.goals.home + '-' + x.goals.away + ' ' + x.teams.away.name;
+  }).join('; ');
+
+  function fmtStand(row, name) {
+    return row
+      ? name + ': #' + row.rank + ' ' + row.points + 'pts GD' + row.goalsDiff + ' ' + row.all.win + 'W ' + row.all.draw + 'D ' + row.all.lose + 'L'
+      : name + ': no standings data';
+  }
+
+  function fmtInj(inj, name) {
+    return inj.length
+      ? inj.slice(0, 5).map(function(i) { return i.player.name + '(' + (i.player.reason || 'injured') + ')'; }).join(', ')
+      : name + ': none listed';
+  }
+
+  const luTxt = lu
+    ? '\n\nCONFIRMED LINEUPS:\nHome: ' + lu.home + '\nAway: ' + lu.away + (lu.notes ? '\nNotes: ' + lu.notes : '')
+    : '';
+
+  const schema = '{"predicted_score":"1-0","confidence":72,"home_win_prob":48,"draw_prob":27,"away_win_prob":25,'
+    + '"xg_home":1.6,"xg_away":0.8,"cards_estimate":"4-5","corners_estimate":"10-12",'
+    + '"btts":"Yes","btts_prob":58,"over_2_5":"Yes","over_2_5_prob":64,'
+    + '"over_1_5":"Yes","over_1_5_prob":85,"corners_verdict":"Over 9.5",'
+    + '"home_clean_sheet":"No","home_clean_sheet_prob":32,"away_clean_sheet":"No","away_clean_sheet_prob":42,'
+    + '"analysis":"One paragraph max 80 words plain ASCII only.",'
+    + '"recommended_bets":[{"bet":"Market name","confidence":"HIGH","reasoning":"Reason here"},'
+    + '{"bet":"Market name","confidence":"HIGH","reasoning":"Reason here"},'
+    + '{"bet":"Market name","confidence":"MEDIUM","reasoning":"Reason here"}]}';
+
+  return 'You are MatchMind, a football prediction AI. Use this REAL live data from API-Football.\n\n'
+    + 'MATCH: ' + f.teams.home.name + ' vs ' + f.teams.away.name + ' | ' + f.league.name + '\n\n'
+    + 'HOME FORM (last 10): ' + fmtFix(hFix, f.teams.home.id, 10) + '\n'
+    + 'HOME STATS: W' + hS.w + ' D' + hS.d + ' L' + hS.l + ' avg scored ' + hS.avgSc + ' avg conceded ' + hS.avgCo + '\n\n'
+    + 'AWAY FORM (last 10): ' + fmtFix(aFix, f.teams.away.id, 10) + '\n'
+    + 'AWAY STATS: W' + aS.w + ' D' + aS.d + ' L' + aS.l + ' avg scored ' + aS.avgSc + ' avg conceded ' + aS.avgCo + '\n\n'
+    + 'H2H (last 5): ' + (h2hStr || 'none') + '\n\n'
+    + 'STANDINGS: ' + fmtStand(hRow, f.teams.home.name) + ' | ' + fmtStand(aRow, f.teams.away.name) + '\n\n'
+    + 'HOME INJURIES: ' + fmtInj(hInj, f.teams.home.name) + '\n'
+    + 'AWAY INJURIES: ' + fmtInj(aInj, f.teams.away.name)
+    + luTxt + '\n\n'
+    + 'OUTPUT: raw JSON only. No markdown. No backticks. All strings plain ASCII — no curly quotes, no em-dashes, no apostrophes in contractions (write "does not" not "doesn\'t"), no unicode. Analysis max 80 words.\n\n'
+    + schema;
+}
+
+async function callClaude(ld, lu) {
+  const prompt = buildPrompt(ld, lu);
+  const res = await fetch(CLAUDE_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: CLAUDE_MODEL,
+      max_tokens: 1800,
+      messages: [{ role: 'user', content: prompt }],
+    }),
+  });
+  if (!res.ok) throw new Error('Claude API error ' + res.status + ' — check your Anthropic key');
+  const data = await res.json();
+  const txt = data.content.map(function(b) { return b.text || ''; }).join('');
+  return safeParseJSON(txt);
+}
+
+function safeParseJSON(txt) {
+  // Strip markdown fences
+  let c = txt.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+  const s = c.indexOf('{');
+  const e = c.lastIndexOf('}');
+  if (s < 0 || e < 0) throw new Error('No JSON in AI response — please try again');
+  c = c.slice(s, e + 1);
+
+  // Attempt 1: direct parse
+  try { return JSON.parse(c); } catch (_) {}
+
+  // Attempt 2: fix common unicode issues
+  try {
+    return JSON.parse(
+      c.replace(/[\u2018\u2019]/g, "'")
+       .replace(/[\u201C\u201D]/g, '"')
+       .replace(/\u2014/g, '-')
+       .replace(/\u2013/g, '-')
+       .replace(/\u2026/g, '...')
+       .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+    );
+  } catch (_) {}
+
+  // Attempt 3: field-by-field extraction fallback
+  const obj = {};
+  const sf = function(k) {
+    const m = c.match(new RegExp('"' + k + '"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"', 's'));
+    return m ? m[1] : null;
+  };
+  const nf = function(k) {
+    const m = c.match(new RegExp('"' + k + '"\\s*:\\s*([\\d.]+)'));
+    return m ? parseFloat(m[1]) : null;
+  };
+
+  ['predicted_score','cards_estimate','corners_estimate','btts','over_2_5','over_1_5',
+   'corners_verdict','home_clean_sheet','away_clean_sheet','analysis'].forEach(function(k) {
+    const v = sf(k); if (v !== null) obj[k] = v;
+  });
+  ['confidence','home_win_prob','draw_prob','away_win_prob','xg_home','xg_away',
+   'btts_prob','over_2_5_prob','over_1_5_prob','home_clean_sheet_prob','away_clean_sheet_prob'].forEach(function(k) {
+    const v = nf(k); if (v !== null) obj[k] = v;
+  });
+
+  const br = c.match(/"recommended_bets"\s*:\s*\[([\s\S]*?)\]\s*[}]/);
+  if (br) {
+    const bets  = [...br[1].matchAll(/"bet"\s*:\s*"([^"]+)"/g)].map(function(m) { return m[1]; });
+    const confs = [...br[1].matchAll(/"confidence"\s*:\s*"([^"]+)"/g)].map(function(m) { return m[1]; });
+    const reas  = [...br[1].matchAll(/"reasoning"\s*:\s*"((?:[^"\\]|\\.)*)"/g)].map(function(m) { return m[1]; });
+    obj.recommended_bets = bets.map(function(b, i) {
+      return { bet: b, confidence: confs[i] || 'MEDIUM', reasoning: reas[i] || '' };
+    });
+  }
+
+  if (!obj.predicted_score) throw new Error('Could not parse AI response — please try again');
+  return obj;
+}
+
+/* ═══════════════════════════════════════════════════
+   HISTORY
+═══════════════════════════════════════════════════ */
+function saveHistory(pred, f) {
+  HIST.unshift({
+    home: f.teams.home.name, away: f.teams.away.name,
+    league: f.league.name, score: pred.predicted_score,
+    time: new Date().toLocaleString(),
+  });
+  if (HIST.length > 50) HIST.pop();
+  try { localStorage.setItem('mm_hist', JSON.stringify(HIST)); } catch (_) {}
+}
+
+function renderHistory() {
+  const view  = el('hist-view');
+  const empty = el('hist-empty');
+  if (!view) return;
+  view.innerHTML = '';
+  if (empty) view.appendChild(empty);
+
+  if (!HIST.length) {
+    if (empty) empty.style.display = 'block';
+    return;
+  }
+  if (empty) empty.style.display = 'none';
+
+  HIST.forEach(function(h) {
+    const card = document.createElement('div');
+    card.className = 'hist-card';
+    card.innerHTML =
+      '<div>' +
+        '<div class="hist-match">' + esc(h.home) + ' vs ' + esc(h.away) + '</div>' +
+        '<div class="hist-meta">'  + esc(h.league) + ' · ' + esc(h.time) + '</div>' +
+      '</div>' +
+      '<div class="hist-score">' + esc(h.score || '—') + '</div>';
+    view.appendChild(card);
+  });
+}
+
+/* ═══════════════════════════════════════════════════
+   SETUP MODAL
+═══════════════════════════════════════════════════ */
+function openSetup() {
+  const input  = el('fk-input');
+  const cancel = el('setup-cancel');
+  if (input && hasKey()) input.value = FK;
+  if (cancel) cancel.style.display = hasKey() ? 'block' : 'none';
+  safeClass('setup-modal', 'add', 'on');
+}
+function closeSetup() { safeClass('setup-modal', 'remove', 'on'); }
+function saveKey() {
+  const input = el('fk-input');
+  const val   = input ? input.value.trim() : '';
+  if (!val) return;
+  FK = val;
+  try { localStorage.setItem('mm_fk', val); } catch (_) {}
+  updateKeyBtn();
+  closeSetup();
+  safeClass('setup-banner', 'remove', 'on');
+  loadFixtures(CUR_DATE);
+}
+
+/* ═══════════════════════════════════════════════════
+   LINEUP MODAL
+═══════════════════════════════════════════════════ */
+function openLU(pane) {
+  FETCHED_XI = null;
+  OCR_XI     = null;
+
+  // Reset all pane state
+  setStt('fetch-stt', '', '');
+  setStt('ocr-stt', '', '');
+  safeShow('fetch-preview', 'none');
+  safeShow('ocr-preview', 'none');
+  safeShow('dz-thumb', 'none');
+  const fi = el('file-input');
+  if (fi) fi.value = '';
+
+  if (OPEN_FIX) {
+    safeText('ocr-hl', OPEN_FIX.teams.home.name.toUpperCase() + ' XI');
+    safeText('ocr-al', OPEN_FIX.teams.away.name.toUpperCase() + ' XI');
+    safeText('manual-hl', OPEN_FIX.teams.home.name + ' XI');
+    safeText('manual-al', OPEN_FIX.teams.away.name + ' XI');
+  }
+
+  // Switch to the requested tab
+  luTab(pane, document.querySelector('.lu-tab[onclick="luTab(\'' + pane + '\',this)"]'));
+  safeClass('lu-modal', 'add', 'on');
+}
+function closeLU() { safeClass('lu-modal', 'remove', 'on'); }
+
+function luTab(name, btn) {
+  document.querySelectorAll('.lu-tab').forEach(function(t) { t.classList.remove('on'); });
+  document.querySelectorAll('.lu-pane').forEach(function(p) { p.classList.remove('on'); });
+  if (btn) btn.classList.add('on');
+  safeClass('lu-' + name, 'add', 'on');
+}
+
+function setStt(id, type, msg) {
+  const e = el(id);
+  if (!e) return;
+  e.className = 'status-pill' + (msg ? ' on sp-' + type : '');
+  e.textContent = msg;
+}
+
+/* — AUTO FETCH — */
+async function fetchLineups() {
+  if (!OPEN_FIX) return;
+  const btn = el('fetch-lu-btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'CHECKING...'; }
+  setStt('fetch-stt', 'warn', 'Checking API-Football for lineups...');
+  safeShow('fetch-preview', 'none');
+
+  try {
+    const data = await fApi('/fixtures/lineups?fixture=' + OPEN_FIX.fixture.id);
+    if (!data || data.length < 2) {
+      setStt('fetch-stt', 'warn', 'Lineups not published yet — usually ~60 mins before kickoff.');
+      if (btn) { btn.disabled = false; btn.textContent = 'CHECK FOR LINEUPS'; }
+      return;
+    }
+
+    const hLU = data.find(function(d) { return d.team.id === OPEN_FIX.teams.home.id; }) || data[0];
+    const aLU = data.find(function(d) { return d.team.id === OPEN_FIX.teams.away.id; }) || data[1];
+
+    function fmtLU(lu) {
+      return (lu.formation ? lu.formation + ' — ' : '') + (lu.startXI || []).map(function(p) { return p.player.name; }).join(', ');
+    }
+    FETCHED_XI = { home: fmtLU(hLU), away: fmtLU(aLU), notes: '' };
+
+    const grid = el('fetch-preview-grid');
+    if (grid) {
+      grid.innerHTML =
+        '<div class="lu-team-box">' +
+          '<div class="lu-team-hdr">' + esc(OPEN_FIX.teams.home.name.toUpperCase()) + ' (' + esc(hLU.formation || '?') + ')</div>' +
+          (hLU.startXI || []).map(function(p) { return '<div class="lu-player">' + esc(p.player.name) + '</div>'; }).join('') +
+        '</div>' +
+        '<div class="lu-team-box">' +
+          '<div class="lu-team-hdr">' + esc(OPEN_FIX.teams.away.name.toUpperCase()) + ' (' + esc(aLU.formation || '?') + ')</div>' +
+          (aLU.startXI || []).map(function(p) { return '<div class="lu-player">' + esc(p.player.name) + '</div>'; }).join('') +
+        '</div>';
+    }
+    setStt('fetch-stt', 'ok', '✓ Lineups confirmed — ' + (hLU.startXI || []).length + ' starters per team.');
+    safeShow('fetch-preview', 'block');
+  } catch (e) {
+    setStt('fetch-stt', 'err', 'Error: ' + e.message);
+  }
+
+  if (btn) { btn.disabled = false; btn.textContent = 'CHECK FOR LINEUPS'; }
+}
+
+function applyFetched() {
+  if (!FETCHED_XI) return;
+  closeLU();
+  if (OPEN_FIX && OPEN_LD) runAnalysis(OPEN_FIX, FETCHED_XI);
+}
+
+/* — PHOTO OCR — */
+function handlePhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const thumb  = el('dz-thumb');
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    if (thumb) { thumb.src = e.target.result; thumb.style.display = 'block'; }
+  };
+  reader.readAsDataURL(file);
+  processPhoto(file);
+}
+
+async function processPhoto(file) {
+  setStt('ocr-stt', 'warn', 'Reading lineup from image using Claude vision...');
+  safeShow('ocr-preview', 'none');
+
+  try {
+    const b64  = await fileToBase64(file);
+    const mime = file.type || 'image/jpeg';
+    const hNm  = OPEN_FIX ? OPEN_FIX.teams.home.name : 'Home Team';
+    const aNm  = OPEN_FIX ? OPEN_FIX.teams.away.name : 'Away Team';
+
+    const prompt = 'This image shows a football lineup graphic. Extract both starting XIs.\n'
+      + 'Home team: ' + hNm + '\nAway team: ' + aNm + '\n'
+      + 'Return ONLY raw JSON: {"home_formation":"4-3-3","home_players":["Name1","Name2",...],"away_formation":"4-2-3-1","away_players":["Name1",...]}\n'
+      + 'Plain ASCII names only. Include all 11 starters for each team.';
+
+    const res = await fetch(CLAUDE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: CLAUDE_MODEL,
+        max_tokens: 600,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: mime, data: b64 } },
+            { type: 'text',  text: prompt },
+          ],
+        }],
+      }),
+    });
+
+    if (!res.ok) throw new Error('Claude API ' + res.status);
+    const data = await res.json();
+    const txt  = data.content.map(function(b) { return b.text || ''; }).join('');
+    const m    = txt.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error('Could not read lineups from image — try a clearer screenshot');
+    const parsed = JSON.parse(m[0]);
+
+    const hTxt = (parsed.home_formation ? parsed.home_formation + ' — ' : '') + (parsed.home_players || []).join(', ');
+    const aTxt = (parsed.away_formation ? parsed.away_formation + ' — ' : '') + (parsed.away_players || []).join(', ');
+    OCR_XI = { home: hTxt, away: aTxt, notes: '' };
+
+    const ocrHome = el('ocr-home');
+    const ocrAway = el('ocr-away');
+    if (ocrHome) ocrHome.value = hTxt;
+    if (ocrAway) ocrAway.value = aTxt;
+
+    setStt('ocr-stt', 'ok',
+      '✓ Extracted ' + (parsed.home_players || []).length + ' home + ' + (parsed.away_players || []).length + ' away players.');
+    safeShow('ocr-preview', 'block');
+  } catch (e) {
+    setStt('ocr-stt', 'err', 'Error: ' + e.message);
+  }
+}
+
+function applyOCR() {
+  const h = (el('ocr-home') || {}).value || '';
+  const a = (el('ocr-away') || {}).value || '';
+  if (!h.trim() && !a.trim()) return;
+  closeLU();
+  if (OPEN_FIX && OPEN_LD) runAnalysis(OPEN_FIX, { home: h, away: a, notes: '' });
+}
+
+/* — MANUAL — */
+function applyManual() {
+  const h = ((el('manual-home') || {}).value || '').trim();
+  const a = ((el('manual-away') || {}).value || '').trim();
+  const n = ((el('manual-notes') || {}).value || '').trim();
+  if (!h && !a) return;
+  closeLU();
+  if (OPEN_FIX && OPEN_LD) runAnalysis(OPEN_FIX, { home: h, away: a, notes: n });
+}
+
+/* ═══════════════════════════════════════════════════
+   UTILITY
+═══════════════════════════════════════════════════ */
+function fileToBase64(file) {
+  return new Promise(function(resolve, reject) {
+    const reader = new FileReader();
+    reader.onload  = function(e) { resolve(e.target.result.split(',')[1]); };
+    reader.onerror = function()  { reject(new Error('File read failed')); };
+    reader.readAsDataURL(file);
+  });
+}
+
+// HTML-escape to prevent XSS
+function esc(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function showState(msg, spinner) {
+  const box  = el('state-box');
+  const spin = el('state-spinner');
+  const txt  = el('state-msg');
+  if (box)  box.style.display  = 'block';
+  if (spin) spin.style.display = spinner ? 'block' : 'none';
+  if (txt)  txt.textContent    = msg;
+}
+function hideState() {
+  const box = el('state-box');
+  if (box) box.style.display = 'none';
+}
+function showErr(msg) {
+  const b = el('err-banner');
+  if (!b) return;
+  b.textContent = msg;
+  b.classList.add('on');
+}
+function hideErr() {
+  const b = el('err-banner');
+  if (b) b.classList.remove('on');
+}
+
+/* ═══════════════════════════════════════════════════
+   START
+═══════════════════════════════════════════════════ */
+init();
+</script>
 </body>
 </html>
