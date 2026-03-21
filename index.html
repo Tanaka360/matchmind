@@ -362,6 +362,15 @@ body{background:var(--bg);color:var(--t1);font-family:var(--fb);font-size:15px;d
 </div>
 
 <script>
+window.onerror=function(msg,src,line,col,err){
+  try{const b=document.getElementById('err-bar');if(b){b.textContent='JS Error: '+msg;b.classList.add('on');}}catch(_){}
+  console.error('Global error:',msg,line,col,err);
+  return false;
+};
+window.onunhandledrejection=function(e){
+  try{const b=document.getElementById('err-bar');if(b){b.textContent='Error: '+(e.reason&&e.reason.message||e.reason||'Unknown');b.classList.add('on');}}catch(_){}
+  console.error('Unhandled rejection:',e.reason);
+};
 const CL='https://api.anthropic.com/v1/messages',CM='claude-sonnet-4-20250514';
 const FB='https://v3.football.api-sports.io',SN=2024;
 const TOP=[39,140,135,78,61,2,3,848,307,233,235,203,71,253,262,197,169,144,179,94,88,345,480];
@@ -381,7 +390,7 @@ function kt(s){return new Date(s).toLocaleTimeString([],{hour:'2-digit',minute:'
 
 function init(){
   buildDS();
-  if(FK){document.getElementById('keybtn').classList.add('ok');document.getElementById('keybtn').textContent='✓ API KEY';document.getElementById('setup-banner').classList.remove('on');loadFix(DATE);}
+  if(FK){document.getElementById('keybtn').classList.add('ok');document.getElementById('keybtn').textContent='✓ API KEY';try{const _sb=document.getElementById('setup-banner');if(_sb)_sb.classList.remove('on');}catch(_){}loadFix(DATE);}
   else{document.getElementById('setup-banner').classList.add('on');showSt('ADD API KEY — tap SETUP above',false);openSetup();}
   const dz=document.getElementById('dz');
   dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag')});
@@ -451,7 +460,7 @@ function buildLS(fx){
 function mkLC(lbl,on){const c=document.createElement('div');c.className='lc'+(on?' on':'');c.textContent=lbl;return c}
 function filtL(id,el){LEAGUE=id;document.querySelectorAll('.lc').forEach(c=>c.classList.remove('on'));el.classList.add('on');renderFix()}
 
-function renderFix(){
+function renderFix(){try{
   const fx=LEAGUE==='ALL'?ALL:ALL.filter(f=>f.league.id===LEAGUE);
   const area=document.getElementById('fix-area');area.innerHTML='';
   if(!fx.length){showSt('NO MATCHES FOUND',false);return}
@@ -463,18 +472,23 @@ function renderFix(){
     hdr.innerHTML=(g.league.logo?`<img src="${g.league.logo}" onerror="this.style.display='none'">`:'')
       +`<span>${g.league.name} — ${g.league.country}</span>`;
     area.appendChild(hdr);
-    g.matches.forEach(f=>area.appendChild(mkRow(f)));
+    g.matches.forEach(f=>{try{area.appendChild(mkRow(f))}catch(er){console.error('mkRow error:',er)}});
   });
+}catch(e){showErr(e.message);console.error('renderFix:',e)}
 }
 
+function mkLogo(url,imgCls,phCls){
+  if(!url)return'<div class="'+phCls+'"></div>';
+  return'<img class="'+imgCls+'" src="'+url+'" onerror="this.style.display='none'">';
+}
 function mkRow(f){
   const live=['1H','HT','2H','ET','BT','P'].includes(f.fixture.status.short);
   const done=['FT','AET','PEN'].includes(f.fixture.status.short);
   const cached=CACHE[f.fixture.id];
   const row=document.createElement('div');
   row.className='frow'+(cached?' pred':'');row.id='row-'+f.fixture.id;row.onclick=()=>openDr(f);
-  const hl=f.teams.home.logo?`<img class="fr-logo" src="${f.teams.home.logo}" onerror="this.outerHTML='<div class=fr-logo-ph></div>'">`:'<div class="fr-logo-ph"></div>';
-  const al=f.teams.away.logo?`<img class="fr-logo" src="${f.teams.away.logo}" onerror="this.outerHTML='<div class=fr-logo-ph></div>'">`:'<div class="fr-logo-ph"></div>';
+  const hl=mkLogo(f.teams.home.logo,'fr-logo','fr-logo-ph');
+  const al=mkLogo(f.teams.away.logo,'fr-logo','fr-logo-ph');
   const tstr=live?`<div class="fr-t live">${f.fixture.status.elapsed||'LIVE'}'</div>`:done?`<div class="fr-t">FT</div>`:`<div class="fr-t">${kt(f.fixture.date)}</div>`;
   const mid=(live||done)&&f.goals.home!==null?`<div class="fr-sc">${f.goals.home}-${f.goals.away}</div>`:'';
   const rhs=cached?`<div class="fr-r"><div class="fr-ps">${cached.pred.predicted_score||'?'}</div><div class="fr-pt">CONF ${cached.pred.confidence||'?'}%</div></div>`:`<div class="fr-r"><div class="fr-arr">›</div></div>`;
@@ -658,7 +672,7 @@ function renderHist(){
 
 function openSetup(){
   if(FK)document.getElementById('fk-in').value=FK;
-  document.getElementById('setup-x').style.display=FK?'block':'none';
+  try{const _x=document.getElementById('setup-x');if(_x)_x.style.display=FK?'block':'none';}catch(_){}
   document.getElementById('setup-modal').classList.add('on');
 }
 function closeSetup(){document.getElementById('setup-modal').classList.remove('on')}
@@ -666,16 +680,16 @@ function saveKey(){
   const k=document.getElementById('fk-in').value.trim();if(!k)return;
   FK=k;localStorage.setItem('mm_fk',k);
   document.getElementById('keybtn').classList.add('ok');document.getElementById('keybtn').textContent='✓ API KEY';
-  closeSetup();document.getElementById('setup-banner').classList.remove('on');
+  closeSetup();try{const _sb=document.getElementById('setup-banner');if(_sb)_sb.classList.remove('on');}catch(_){}
   loadFix(DATE);
 }
 
 function openLU(pane){
   FXI=null;OXI=null;
   setStt('fetch-stt','','');setStt('ocr-stt','','');
-  document.getElementById('fetch-prev').style.display='none';
-  document.getElementById('ocr-prev').style.display='none';
-  document.getElementById('dz-img').style.display='none';
+  try{const _fp=document.getElementById('fetch-prev');if(_fp)_fp.style.display='none';}catch(_){}
+  try{const _op=document.getElementById('ocr-prev');if(_op)_op.style.display='none';}catch(_){}
+  try{const _i=document.getElementById('dz-img');if(_i)_i.style.display='none';}catch(_){}
   document.getElementById('fi').value='';
   if(OF){
     document.getElementById('ocr-hl').textContent=OF.teams.home.name.toUpperCase()+' XI';
@@ -711,7 +725,7 @@ async function fetchLU(){
       <div class="lu-tb"><div class="lu-tbh">${OF.teams.home.name.toUpperCase()} (${hL.formation||'?'})</div>${(hL.startXI||[]).map(p=>`<div class="lu-pl">${p.player.name}</div>`).join('')}</div>
       <div class="lu-tb"><div class="lu-tbh">${OF.teams.away.name.toUpperCase()} (${aL.formation||'?'})</div>${(aL.startXI||[]).map(p=>`<div class="lu-pl">${p.player.name}</div>`).join('')}</div>`;
     setStt('fetch-stt','ok','✓ Lineups confirmed — '+(hL.startXI||[]).length+' starters per team.');
-    document.getElementById('fetch-prev').style.display='block';
+    try{const _fp2=document.getElementById('fetch-prev');if(_fp2)_fp2.style.display='block';}catch(_){}
   }catch(e){setStt('fetch-stt','err','Error: '+e.message)}
   btn.disabled=false;btn.textContent='CHECK FOR LINEUPS';
 }
@@ -739,7 +753,7 @@ async function doPhoto(file){
     OXI={home:hTxt,away:aTxt,notes:''};
     document.getElementById('ocr-home').value=hTxt;document.getElementById('ocr-away').value=aTxt;
     setStt('ocr-stt','ok','✓ Extracted '+(p.home_players||[]).length+' home + '+(p.away_players||[]).length+' away players.');
-    document.getElementById('ocr-prev').style.display='block';
+    try{const _op2=document.getElementById('ocr-prev');if(_op2)_op2.style.display='block';}catch(_){}
   }catch(e){setStt('ocr-stt','err','Error: '+e.message)}
 }
 function applyOCR(){const h=document.getElementById('ocr-home').value.trim(),a=document.getElementById('ocr-away').value.trim();if(!h&&!a)return;closeLU();if(OF&&OLD)runAnalysis(OF,{home:h,away:a,notes:''})}
