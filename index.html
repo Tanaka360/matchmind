@@ -593,8 +593,7 @@ body{background:var(--bg);color:var(--t1);font-family:var(--fb);display:flex;fle
    CONFIG — replace placeholders with your real keys
 ═══════════════════════════════════════════════════ */
 const CLAUDE_KEY  = 'AIzaSyBmvjiXtL5jj5oJo5T5DaYQcQ8f-J_BZKE';          // ← replace with your Anthropic API key
-const FOOTBALL_KEY= '
-3a3927a6ed49b97f47969ff0cdf10607';        // ← replace with your API-Football key
+const FOOTBALL_KEY= '3a3927a6ed49b97f47969ff0cdf10607';        // ← replace with your API-Football key
 
 const CLAUDE_URL  = 'https://api.anthropic.com/v1/messages';
 const CLAUDE_MODEL= 'claude-sonnet-4-20250514';
@@ -607,7 +606,7 @@ const TOP_LEAGUES = [39,140,135,78,61,2,3,848,307,233,235,203,71,253,262,197,169
 /* ═══════════════════════════════════════════════════
    STATE
 ═══════════════════════════════════════════════════ */
-let FK         = localStorage.getItem('mm_fk') || FOOTBALL_KEY;
+let FK         = (localStorage.getItem('mm_fk') || FOOTBALL_KEY || '').trim();
 let HIST       = [];
 let ALL_FIX    = [];
 let CUR_DATE   = today();
@@ -659,7 +658,7 @@ function pad(n) { return String(n).padStart(2, '0'); }
 function kickoffTime(iso) {
   return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
-function hasKey() { return !!FK && FK !== 'API FOOTBALL'; }
+function hasKey() { FK = FK ? FK.trim() : ''; return !!FK && FK !== 'API FOOTBALL' && FK !== 'API-FOOTBALL'; }
 
 /* ═══════════════════════════════════════════════════
    SAFE DOM HELPERS
@@ -762,7 +761,7 @@ function selectDate(ds) {
 ═══════════════════════════════════════════════════ */
 async function fApi(path) {
   if (!FK) throw new Error('No API-Football key set');
-  const res = await fetch(FB_BASE + path, { headers: { 'x-apisports-key': FK } });
+  const key = FK.trim(); const res = await fetch(FB_BASE + path, { headers: { 'x-apisports-key': key } });
   if (!res.ok) throw new Error('API-Football HTTP ' + res.status);
   const data = await res.json();
   if (data.errors && Object.keys(data.errors).length) {
@@ -839,9 +838,9 @@ function renderFixtures() {
   const area = el('fix-area');
   if (!area) return;
   area.innerHTML = '';
+  hideState();
 
   if (!fixtures.length) { showState('NO MATCHES FOUND', false); return; }
-  hideState();
 
   // Group by league
   const groups = {};
@@ -1549,7 +1548,7 @@ function saveKey() {
   const input = el('fk-input');
   const val   = input ? input.value.trim() : '';
   if (!val) return;
-  FK = val;
+  FK = val.trim();
   try { localStorage.setItem('mm_fk', val); } catch (_) {}
   updateKeyBtn();
   closeSetup();
