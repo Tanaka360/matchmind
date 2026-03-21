@@ -1,140 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MatchMind (Gemini Version)</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #0b0f14;
+      color: #00ffcc;
+      text-align: center;
+      padding: 20px;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin: 10px;
+      background: #00ffcc;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    #matches {
+      margin-top: 20px;
+    }
+
+    .match {
+      background: #111;
+      padding: 10px;
+      margin: 10px;
+      border-radius: 8px;
+    }
+
+    #output {
+      margin-top: 20px;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+<h1>MatchMind ⚽</h1>
+
+<button onclick="loadMatches()">Load Matches</button>
+
+<div id="matches">Click "Load Matches"</div>
+
+<div id="output"></div>
+
 <script>
-window.onerror=function(msg,src,line,col,err){
-  const b=document.getElementById('err-bar');
-  if(b){b.textContent='JS Error: '+msg;b.classList.add('on');}
-  console.error(msg,line,col,err);
-};
+/* =========================
+   🔐 INSERT YOUR API KEY HERE
+========================= */
+const GEMINI_API_KEY = "AIzaSyBmvjiXtL5jj5oJo5T5DaYQcQ8f-J_BZKE";
 
-const FB='https://v3.football.api-sports.io';
-let FK=localStorage.getItem('mm_fk')||''; // no hardcoded key
+/* =========================
+   Fake matches (so it works locally)
+========================= */
+function loadMatches() {
+  const matches = [
+    { home: "Arsenal", away: "Chelsea" },
+    { home: "Barcelona", away: "Real Madrid" },
+    { home: "Man United", away: "Liverpool" }
+  ];
 
-let ALL=[],DATE=td(),LEAGUE='ALL',CACHE={};
+  const container = document.getElementById("matches");
+  container.innerHTML = "";
 
-function td(){return new Date().toISOString().slice(0,10)}
-function kt(s){return new Date(s).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+  matches.forEach(match => {
+    const div = document.createElement("div");
+    div.className = "match";
 
-function init(){
-  if(!FK){
-    document.getElementById('setup-banner').classList.add('on');
-    showSt('ADD API KEY — tap SETUP above',false);
-  } else {
-    loadFix(DATE);
-  }
-}
+    div.innerHTML = `
+      <strong>${match.home} vs ${match.away}</strong><br>
+      <button onclick="predict('${match.home}', '${match.away}')">
+        Predict
+      </button>
+    `;
 
-async function fapi(p){
-  if(!FK) throw new Error('No API key');
-  const r=await fetch(FB+p,{headers:{'x-apisports-key':FK}});
-  if(!r.ok) throw new Error('API error '+r.status);
-  const d=await r.json();
-  return d.response||[];
-}
-
-async function loadFix(ds){
-  showSt('LOADING FIXTURES...',true);
-  try{
-    const raw=await fapi('/fixtures?date='+ds);
-    ALL=raw;
-    renderFix();
-  }catch(e){
-    showErr(e.message);
-  }
-}
-
-function renderFix(){
-  const area=document.getElementById('fix-area');
-  area.innerHTML='';
-  if(!ALL.length){showSt('NO MATCHES FOUND',false);return;}
-  hideSt();
-
-  ALL.forEach(f=>{
-    area.appendChild(mkRow(f));
+    container.appendChild(div);
   });
 }
 
-function mkLogo(url){
-  if(!url) return '<div class="fr-logo-ph"></div>';
-  return '<img class="fr-logo" src="'+url+'" onerror="this.style.display=\'none\'">';
+/* =========================
+   Gemini Prediction
+========================= */
+async function predict(home, away) {
+  const output = document.getElementById("output");
+  output.innerHTML = "Analyzing match...";
+
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${GEMINI_API_KEY}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: `Predict the outcome of this football match: ${home} vs ${away}. Give a short prediction and reasoning.`
+                }
+              ]
+            }
+          ]
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    const text =
+      data.candidates?.[0]?.content?.parts?.[0]?.text ||
+      "No response from AI";
+
+    output.innerHTML = `
+      <h3>${home} vs ${away}</h3>
+      <p>${text}</p>
+    `;
+  } catch (error) {
+    output.innerHTML = "Error: " + error.message;
+  }
 }
-
-function mkRow(f){
-  const row=document.createElement('div');
-  row.className='frow';
-
-  const hl=mkLogo(f.teams.home.logo);
-  const al=mkLogo(f.teams.away.logo);
-
-  row.innerHTML=`
-    <div class="fr-t">${kt(f.fixture.date)}</div>
-    <div class="fr-teams">
-      <div class="fr-team">${hl}<span class="fr-name">${f.teams.home.name}</span></div>
-      <div class="fr-team">${al}<span class="fr-name">${f.teams.away.name}</span></div>
-    </div>
-    <div class="fr-r">
-      <div class="fr-arr">›</div>
-    </div>
-  `;
-
-  row.onclick=()=>openMatch(f);
-  return row;
-}
-
-/* 🔥 MOCK AI (WORKS INSTANTLY) */
-function generatePrediction(){
-  return {
-    predicted_score: Math.floor(Math.random()*3)+"-"+Math.floor(Math.random()*3),
-    confidence: Math.floor(Math.random()*40)+50,
-    home_win_prob:33,
-    draw_prob:34,
-    away_win_prob:33,
-    analysis:"Demo prediction (AI disabled).",
-    recommended_bets:[
-      {bet:"Over 1.5 Goals",confidence:"HIGH"},
-      {bet:"BTTS",confidence:"MEDIUM"}
-    ]
-  };
-}
-
-function openMatch(f){
-  const pred=generatePrediction();
-
-  alert(
-    f.teams.home.name+" vs "+f.teams.away.name+
-    "\nPrediction: "+pred.predicted_score+
-    "\nConfidence: "+pred.confidence+"%"
-  );
-}
-
-/* UI helpers */
-function showSt(msg,spin){
-  const b=document.getElementById('state-box');
-  const m=document.getElementById('state-msg');
-  b.style.display='block';
-  m.textContent=msg;
-}
-function hideSt(){document.getElementById('state-box').style.display='none'}
-function showErr(msg){
-  const el=document.getElementById('err-bar');
-  el.textContent='Error: '+msg;
-  el.classList.add('on');
-}
-
-/* SETUP */
-function openSetup(){
-  document.getElementById('setup-modal').classList.add('on');
-}
-function closeSetup(){
-  document.getElementById('setup-modal').classList.remove('on');
-}
-function saveKey(){
-  const k=document.getElementById('fk-in').value.trim();
-  if(!k) return;
-  FK=k;
-  localStorage.setItem('mm_fk',k);
-  closeSetup();
-  loadFix(DATE);
-}
-
-/* START */
-init();
 </script>
+
+</body>
+</html>
