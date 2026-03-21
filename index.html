@@ -425,16 +425,20 @@ async function fapi(p){
 
 async function loadFix(ds){
   if(!FK)return;
-  showSt('LOADING FIXTURES...',true);hideErr();
-  document.getElementById('league-strip').innerHTML='';
-  document.getElementById('setup-banner').classList.remove('on');
+  try{showSt('LOADING FIXTURES...',true)}catch(_){}
+  try{hideErr()}catch(_){}
+  try{document.getElementById('league-strip').innerHTML=''}catch(_){}
+  try{document.getElementById('setup-banner').classList.remove('on')}catch(_){}
   try{
     let raw=await fapi('/fixtures?date='+ds);
     let f=raw.filter(x=>TOP.includes(x.league.id));
     if(!f.length)f=raw;
     f.sort((a,b)=>new Date(a.fixture.date)-new Date(b.fixture.date));
-    ALL=f;buildLS(f);renderFix();
-  }catch(e){showErr(e.message);showSt('',false)}
+    ALL=f;buildLS(f);try{renderFix()}catch(e){showErr(e.message)}
+  }catch(e){
+    try{showErr(e.message)}catch(_){}
+    try{showSt('FAILED TO LOAD — check your API key',false)}catch(_){}
+  }
 }
 
 function buildLS(fx){
@@ -581,7 +585,7 @@ ${(pred.recommended_bets||[]).map((b,i)=>`<div class="bet"><div class="bet-n">${
   <div class="lu-b" onclick="openLU('photo')"><span class="lu-bi">📸</span><span class="lu-bl">PHOTO OCR</span><span class="lu-bs">Screenshot</span></div>
   <div class="lu-b" onclick="openLU('manual')"><span class="lu-bi">✏️</span><span class="lu-bl">MANUAL</span><span class="lu-bs">Type it in</span></div>
 </div>`;
-  setTimeout(()=>{const b=document.getElementById('phb');if(b)b.style.width=conf+'%'},80);
+  setTimeout(()=>{try{const b=document.getElementById('phb');if(b)b.style.width=conf+'%'}catch(_){}},120);
 }
 
 function drows(rows){return rows.filter(Boolean).map(([l,v,c])=>`<div class="dr"><span class="dr-l">${l}</span><span class="dr-v ${c||''}">${v}</span></div>`).join('')}
@@ -743,12 +747,12 @@ function applyManual(){const h=document.getElementById('m-home').value.trim(),a=
 
 function toB64(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result.split(',')[1]);r.onerror=()=>rej(new Error('Read failed'));r.readAsDataURL(f)})}
 
-function showSt(msg,spin){const b=document.getElementById('state-box'),m=document.getElementById('state-msg');b.style.display='block';b.querySelector('.spinner').style.display=spin?'block':'none';m.textContent=msg}
-function hideSt(){document.getElementById('state-box').style.display='none'}
-function showErr(msg){const el=document.getElementById('err-bar');el.textContent='Error: '+msg;el.classList.add('on')}
-function hideErr(){document.getElementById('err-bar').classList.remove('on')}
+function showSt(msg,spin){const b=document.getElementById('state-box'),m=document.getElementById('state-msg');if(!b||!m)return;b.style.display='block';const sp=b.querySelector('.spinner');if(sp)sp.style.display=spin?'block':'none';m.textContent=msg}
+function hideSt(){const b=document.getElementById('state-box');if(b)b.style.display='none'}
+function showErr(msg){const el=document.getElementById('err-bar');if(!el)return;el.textContent='Error: '+msg;el.classList.add('on')}
+function hideErr(){const el=document.getElementById('err-bar');if(el)el.classList.remove('on')}
 
-init();
+try{init()}catch(e){console.error('Init error:',e);}
 </script>
 </body>
 </html>
